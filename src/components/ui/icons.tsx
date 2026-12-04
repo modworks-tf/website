@@ -24,6 +24,7 @@ import {
   faCircleQuestion,
   faMicrophone,
   faMoon,
+  faMusic,
   faShieldHalved,
   faPalette,
   faPuzzlePiece,
@@ -126,6 +127,7 @@ export const named = {
   sky: fa(faMoon),
   shield: fa(faShieldHalved),
   chart: fa(faChartSimple),
+  music: fa(faMusic),
 } satisfies Record<string, Icon>
 
 export type IconName = keyof typeof named

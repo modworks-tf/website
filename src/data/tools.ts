@@ -42,4 +42,12 @@ export const NO_HANDS: SiteTool = {
   icon: "hand",
 };
 
-export const tools: SiteTool[] = [CROSSHAIR_MAKER, VIEWMODEL_EDITOR, NO_HANDS, SCOPE_REMOVER];
+export const HITSOUND_CONVERTER: SiteTool = {
+  name: "Hitsound Converter",
+  description: "Turn almost any sound into a TF2 hit or kill sound: cut it, level it, hear it, and download the WAV the game plays.",
+  href: "/app/tools/hitsound-converter",
+  color: "#38bdf8",
+  icon: "music",
+};
+
+export const tools: SiteTool[] = [CROSSHAIR_MAKER, VIEWMODEL_EDITOR, NO_HANDS, SCOPE_REMOVER, HITSOUND_CONVERTER];

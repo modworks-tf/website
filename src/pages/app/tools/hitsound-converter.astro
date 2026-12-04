@@ -1,0 +1,81 @@
+---
+/** The Hitsound Converter: any sound, cut and levelled, as the WAV TF2 plays for hits and kills. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { HitsoundConverter } from "@/components/tools/HitsoundConverter";
+import { HITSOUND_CONVERTER } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "Is anything uploaded?",
+    a: "No. Your browser decodes the sound, the cutting and levelling happen on this page, and the file is made here too.",
+  },
+  {
+    q: "Why does my own WAV not play in game?",
+    a: "TF2 is picky. It plays 16-bit PCM WAV at 44,100, 22,050 or 11,025 Hz, and nothing else: 48,000 Hz, the rate most recorders and videos use, fails with \"Invalid sample rate\", and 24-bit, 32-bit float or compressed WAVs stay silent. MP3s don't work for these either. The converter always writes 16-bit, mono, 44,100 Hz, with no extra chunks in the file.",
+  },
+  {
+    q: "Which files can it read?",
+    a: "Anything your browser can play: WAV, MP3, OGG, FLAC, M4A/AAC, Opus, and the sound track of most MP4 and WebM videos. Chrome, Edge and Firefox read the most; Safari reads a little less. It also reads Source 2's compiled sounds, .vsnd_c.",
+  },
+  {
+    q: "Can I use a sound from CS2, Deadlock or another Source 2 game?",
+    a: "Yes. Those games keep their sounds as .vsnd_c files inside their .vpk packages. Take one out with a tool such as Source 2 Viewer, then drop the .vsnd_c here as it is: the converter finds the MP3, PCM or ADPCM audio inside it and turns that into a WAV TF2 plays.",
+  },
+  {
+    q: "Why mono?",
+    a: "Hit and kill sounds are played to you alone, in the middle, so a second channel adds nothing but size, and mono files are the ones every TF2 build plays. Stereo sounds are averaged into one channel.",
+  },
+  {
+    q: "What does the command do?",
+    a: "tf_dingalingaling turns hit sounds on and tf_dingalingaling_lasthit turns kill sounds on. Their effect settings at 0 pick the Default sound, which is the one read from sound/ui/hitsound.wav and sound/ui/killsound.wav, so yours plays instead. snd_restart reloads sounds without restarting the game. The settings are saved, so it's needed once.",
+  },
+  {
+    q: "I installed it and still hear the old sound.",
+    a: "Restart TF2 if the !hitsounds folder is new: the game only looks for folders in tf/custom when it starts. If it still plays the old sound, check that the Hit sound and Last hit sound in Options → Advanced are set to Default, which is what the command sets, and that no other sound pack in tf/custom has a .vpk with the same files.",
+  },
+  {
+    q: "How loud should it be?",
+    a: "Loud enough to hear over gunfire without hurting. \"Make it as loud as it goes\" raises the cut to 1 dB under the most a file can hold. In game, tf_dingaling_volume and tf_dingaling_lasthit_volume turn it down from there, between 0 and 1.",
+  },
+  {
+    q: "Does it work on every server?",
+    a: "Yes. Hit and kill sounds play on your side only, and custom ones work on casual servers too.",
+  },
+  {
+    q: "How do I go back to the game's own sound?",
+    a: "Delete hitsound.wav or killsound.wav from tf/custom/!hitsounds/sound/ui, or the whole folder, and type snd_restart in the console.",
+  },
+];
+---
+
+<App
+  title="Hitsound Converter · modworks.tf"
+  description="Turn almost any sound file into a TF2 hit sound or kill sound: cut it, set its volume, preview it, and download the 16-bit 44.1 kHz WAV TF2 plays, alone or ready for tf/custom."
+  section="tools"
+  color={HITSOUND_CONVERTER.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Hitsound Converter" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${HITSOUND_CONVERTER.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={HITSOUND_CONVERTER.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{HITSOUND_CONVERTER.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Drop in almost any sound, cut it down, set how loud it is and hear it, then download it as the WAV TF2 plays
+          for hits, kills or both, with the one-line command that turns it on.
+        </p>
+      </div>
+    </div>
+
+    <HitsoundConverter client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>
