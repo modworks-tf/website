@@ -27,10 +27,11 @@ export const countKeyFor = (item: { href?: string; gamebanana?: number }): Count
 /** The count's key for a download link, or null for a site that publishes none. */
 export function countKeyOf(href?: string): CountKey | null {
   if (!href) return null;
-  const github = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\//.exec(href);
+  // A release's file, or ".../releases/latest/download/<file>", the newest release's.
+  const github = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/(?:latest\/download|download\/([^/]+))\//.exec(href);
   if (github) {
     // "black-skybox-1.0" shares its repository; "v1.4.1", "1.4.1" and "beta18" have one each.
-    const prefix = /^(.+-)v?\d[\w.]*$/.exec(github[2])?.[1];
+    const prefix = github[2] && /^(.+-)v?\d[\w.]*$/.exec(github[2])?.[1];
     return prefix ? `gh:${github[1]}:${prefix}` : `gh:${github[1]}`;
   }
   const gamebanana = /^https:\/\/gamebanana\.com\/dl\/(\d+)/.exec(href);

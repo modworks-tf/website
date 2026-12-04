@@ -89,8 +89,10 @@ export const all: Tf2Mod[] = [
     category: "Mod manager",
     description: "A mod manager and preloader that gets your mods working on casual servers.",
     creator: "iMicro",
-    version: "1.0.0",
-    href: "https://github.com/modworks-tf/Fastload/releases/download/v1.0.0/fastload.exe",
+    version: "1.0.1",
+    // GitHub sends this address to the newest release's fastload.exe, so the
+    // file is always current; only `version` needs bumping for the label.
+    href: "https://github.com/modworks-tf/Fastload/releases/latest/download/fastload.exe",
     format: "Windows program",
     color: "#02a9ff",
     icon: "bolt",
