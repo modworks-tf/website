@@ -1,112 +1,47 @@
 ---
-import Base from "../../layouts/Base.astro";
-import LinkCard from "../../components/LinkCard.astro";
-import Modal from "../../components/Modal.astro";
-import Icon from "../../components/Icon.astro";
+/** Discord: client mods, themes, the CSS snippets, and an equalizer, as module cards under headings. */
+import App from "../../layouts/App.astro";
+import { CssSnippetCard } from "@/components/other/CssSnippetCard";
+import { GridHeading, ModuleCard, ModuleGrid } from "@/components/app/ModuleCard";
 import { tools } from "../../data/discord";
 
 const SNIPPET = "@import url(//whyimicro.github.io/css-snippets/import.css);";
+const sections = [...new Set(tools.map((tool) => tool.section))].map((title) => ({
+  title,
+  items: tools.filter((tool) => tool.section === title),
+}));
 ---
 
-<Base
-  game="discord"
+<App
   title="Discord mods · modworks.tf"
-  description="Discord client mods and themes worth trying: Vencord, BetterDiscord, OpenAsar, a set of CSS snippets and Equalizer APO.">
-  <section class="hero hero-plain">
-    <div class="container">
-      <div>
-        <span class="eyebrow">Discord</span>
-        <h1>Discord, <span class="soft">the way you like it.</span></h1>
-        <p class="lede">
-          Client mods that add plugins and themes, a faster desktop client, the CSS snippets this site's creator uses,
-          and an equalizer for everything you hear. Each one comes straight from its own site.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section class="container tools">
-    <div class="grid grid-3">
-      {tools.map((item) => <LinkCard item={item} />)}
-    </div>
-  </section>
-
-  <Modal id="customcss-modal" title="Discord CSS snippets">
-    <p>
-      A set of snippets that restyle the Discord client. Some are for general use, others are tuned to how I like it.
-      Each folder explains its snippet.
-    </p>
-    <h3>My settings</h3>
-    <div class="code">
-      <code>{SNIPPET}</code>
-      <button class="btn btn-ghost btn-sm copy-button" type="button" data-copy={SNIPPET}>
-        <Icon name="copy" /><span>Copy</span>
-      </button>
-    </div>
-  </Modal>
-</Base>
-
-<script>
-  // Copies the snippet, and says so on the button for a moment.
-  function setupCopy() {
-    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
-      const label = button.querySelector("span");
-      button.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(button.dataset.copy ?? "");
-          if (label) label.textContent = "Copied";
-        } catch {
-          // No clipboard access (an older browser, or not allowed): select the
-          // snippet and try the old copy command, or leave it selected to copy by hand.
-          const code = button.parentElement?.querySelector("code");
-          if (code) getSelection()?.selectAllChildren(code);
-          const copied = code ? document.execCommand("copy") : false;
-          if (label) label.textContent = copied ? "Copied" : "Press Ctrl+C";
-        }
-        setTimeout(() => {
-          if (label) label.textContent = "Copy";
-        }, 1600);
-      });
-    });
+  description="Discord client mods and themes worth trying: Vencord, BetterDiscord, OpenAsar, a set of CSS snippets and Equalizer APO."
+  section="discord"
+  top={{ title: "Discord", href: "/app/discord" }}>
+  {
+    sections.map((section) => (
+      <section class="flex flex-col gap-4">
+        <GridHeading title={section.title} />
+        <ModuleGrid>
+          {section.items.map((item) => (
+            <li>
+              {item.modal ? (
+                <CssSnippetCard client:visible item={item} snippet={SNIPPET} />
+              ) : (
+                <ModuleCard
+                  href={item.href}
+                  external={item.href?.startsWith("http")}
+                  download={item.download}
+                  title={item.name}
+                  description={item.description}
+                  color={item.color}
+                  icon={item.icon}
+                  action={item.file ? { href: item.file, label: "Download" } : undefined}
+                />
+              )}
+            </li>
+          ))}
+        </ModuleGrid>
+      </section>
+    ))
   }
-  document.addEventListener("astro:page-load", setupCopy);
-</script>
-
-<style>
-  /* Wide enough for the snippet on one line; on a narrower screen it wraps
-     rather than scrolling. (Global: the modal is drawn by Modal.astro.) */
-  :global(#customcss-modal .modal) {
-    width: min(680px, 100%);
-  }
-
-  .code {
-    overflow: visible;
-  }
-
-  .code code {
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .copy-button {
-    flex: none;
-  }
-
-  /* On a phone the button goes under the snippet, which then has the width. */
-  @media (max-width: 560px) {
-    .code {
-      flex-wrap: wrap;
-    }
-
-    .code code {
-      flex-basis: 100%;
-    }
-  }
-
-  .tools {
-    position: relative;
-    z-index: 1;
-    padding-bottom: 96px;
-  }
-</style>
+</App>

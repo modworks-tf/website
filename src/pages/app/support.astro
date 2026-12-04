@@ -1,0 +1,49 @@
+---
+/** Support for the TF2 mods: ways to get help, then the questions people ask. */
+import App from "../../layouts/App.astro";
+import { Faq } from "@/components/site/Faq";
+import { GridHeading, ModuleCard, ModuleGrid } from "@/components/app/ModuleCard";
+import { faq } from "../../data/tf2";
+import { DISCORD, EMAIL } from "../../data/contact";
+---
+
+<App
+  title="Support · modworks.tf"
+  description="Help with the TF2 mods on modworks.tf: the Discord server, email, and answers to what people ask."
+  section="support"
+  top={{ title: "Support", href: "/app/support" }}>
+  <section class="flex flex-col gap-4">
+    <GridHeading title="Get help" />
+    <ModuleGrid>
+      <li>
+        <ModuleCard
+          href={DISCORD}
+          external
+          title="Join the Discord"
+          description="The quickest way to get help, share a setup or hear about updates."
+          color="#818cf8"
+          icon="discord"
+        />
+      </li>
+      <li>
+        {/* Kept from Cloudflare's email scrambling, which page swaps never undo. */}
+        <Fragment set:html="<!--email_off-->" />
+        <ModuleCard
+          href={`mailto:${EMAIL}`}
+          title="Email"
+          description={`${EMAIL}, for anything that doesn't fit in a chat message.`}
+          color="#94a3b8"
+          icon="mail"
+        />
+        <Fragment set:html="<!--email_on-->" />
+      </li>
+    </ModuleGrid>
+  </section>
+
+  <section id="faq" class="flex scroll-mt-6 flex-col gap-4 pt-2">
+    <GridHeading title="Questions" />
+    <div class="max-w-3xl">
+      <Faq client:visible items={faq} />
+    </div>
+  </section>
+</App>

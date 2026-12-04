@@ -1,0 +1,17 @@
+---
+/**
+ * The modworks "M", drawn in the current text colour so it stays sharp at
+ * any size. Traced from the original logo artwork (favicon.png is the same
+ * mark, but only 56 pixels wide).
+ */
+interface Props {
+  class?: string;
+}
+const { class: cls } = Astro.props;
+---
+
+<svg viewBox="0 0 523 491" fill="currentColor" class={cls} role="img" aria-label="modworks">
+  <path
+    d="M0 0L225 169L162 219L94 169L94 221L161 272L523 0L523 98L227 320L262 347L523 150L523 491L428 421L428 310L262 435L94 310L94 421L0 491Z"
+  ></path>
+</svg>

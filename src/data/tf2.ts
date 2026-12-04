@@ -1,50 +1,641 @@
-/** The TF2 side: the mods. */
+/** The TF2 side: the mods and tools, how to install them, and the questions people ask. */
 
-export interface Tf2Mod {
+import type { IconName } from "../components/ui/icons";
+
+export interface Credit {
   name: string;
-  description: string;
-  creator: string;
-  version: string;
-  href: string;
-  tags?: string[];
+  role: string;
+  href?: string;
 }
 
-export const mods: Tf2Mod[] = [
+/**
+ * A picture on a mod's page, from src/assets (see src/lib/shots.ts). A
+ * "compare" is two of the same view, one over the other with a slider
+ * between; a "pair" is two side by side, for views that don't line up; a
+ * "slideshow" steps through several on its own, with arrows and dots to pick one.
+ */
+export type Shot = { title: string; caption?: string; alt: string } & (
+  | { type: "image"; src: string; /** Small and sharp-edged, so it's shown at its own size. */ pixel?: boolean }
+  | { type: "compare"; before: string; after: string; labels?: [string, string] }
+  | { type: "pair"; left: string; right: string; labels: [string, string] }
+  | { type: "slideshow"; slides: { src: string; label: string }[] }
+);
+
+export interface Tf2Mod {
+  /** Its address in the app: /app/mods/<slug>. */
+  slug: string;
+  name: string;
+  description: string;
+  /**
+   * "mod": files that go in tf/custom. "tool": a program you run, which makes
+   * or installs them. "snippet": console commands to paste into a config.
+   * Programs list under their own heading on the Mods page; the rest under
+   * Modifications.
+   */
+  kind: "mod" | "tool" | "snippet";
+  /** What part of the game it changes. */
+  category: string;
+  creator: string;
+  version: string;
+  /** The download; a snippet has none. */
+  href?: string;
+  /**
+   * Its mod page on GameBanana, by number (gamebanana.com/mods/<id>): its
+   * download count is then the page's, every file it has ever had, rather
+   * than just the one `href` downloads.
+   */
+  gamebanana?: number;
+  /** What the download is, where its address doesn't say (GameBanana's don't). */
+  format?: string;
+  /** What a .zip download holds: a .vpk, or a folder (the default). */
+  contains?: "vpk" | "folder";
+  /** A snippet's commands, to copy into a config. */
+  snippet?: string;
+  /** Its own colour: the card's outline on hover, and the accents on its page. */
+  color: string;
+  icon: IconName;
+  /** The longer description on its page, a paragraph each. */
+  about: string[];
+  credits: Credit[];
+  /** Its own pages: the source, a wiki, a thread. */
+  links?: { label: string; href: string }[];
+  /** Its own setup steps, in place of the usual ones for its kind. */
+  setup?: { description: string; steps: { title: string; text?: string; html?: string }[] };
+  /** Where it goes, on its page's details, where it isn't the usual for its kind. */
+  goesIn?: string;
+  /** How to remove it, where it isn't the usual for its kind. */
+  removal?: string;
+  /** A second set of steps after the usual ones, for a common setup that needs its own. */
+  extraSteps?: { id: string; title: string; description: string; steps: { title: string; text?: string; html?: string }[] };
+  /** Questions about this one in particular; the general ones live on Support. */
+  faq?: { q: string; a: string }[];
+  /** Shown in the banner over the Mods grid instead of as a card in it. */
+  featured?: boolean;
+  /** A few words each on what it does, as chips in the banner. */
+  highlights?: string[];
+  /** Pictures on its page; the first is its card's too, unless `card` is given. */
+  shots?: Shot[];
+  /** A picture just for its card (or a before and after), from src/assets. */
+  card?: string | { before: string; after: string };
+  /** "contain" shows all of its card picture, as for a program's window. */
+  cardFit?: "contain";
+}
+
+export const all: Tf2Mod[] = [
   {
+    slug: "fastload",
+    name: "Fastload",
+    kind: "tool",
+    category: "Mod manager",
+    description: "A mod manager and preloader that gets your mods working on casual servers.",
+    creator: "iMicro",
+    version: "1.0.0",
+    href: "https://github.com/modworks-tf/Fastload/releases/download/v1.0.0/fastload.exe",
+    format: "Windows program",
+    color: "#02a9ff",
+    icon: "bolt",
+    featured: true,
+    card: "mods/fastload/mods.png",
+    cardFit: "contain",
+    highlights: ["Load order", "Profiles", "Casual support", "Particle merging", "Skyboxes on every map", "Competitive mode"],
+    shots: [
+      {
+        type: "slideshow",
+        title: "The program",
+        caption: "Your mods in order, the particle effects they change, Competitive mode and the settings.",
+        alt: "Fastload's window",
+        slides: [
+          { src: "mods/fastload/mods.png", label: "Mods" },
+          { src: "mods/fastload/particles.png", label: "Particles" },
+          { src: "mods/fastload/particles-toggle.png", label: "Particles · Effect by effect" },
+          { src: "mods/fastload/competitive.png", label: "Competitive" },
+          { src: "mods/fastload/settings.png", label: "Settings" },
+        ],
+      },
+    ],
+    about: [
+      "Fastload is a mod manager for TF2 in one small .exe, with nothing to install. Drop your mods on its window, as .zip, .rar, .7z or .vpk files or folders, put them in order and press Apply. It packs them into one VPK, and where two change the same file, the one higher in the list wins.",
+      "Apply also gets them working on Valve's casual servers: it patches gameinfo.txt, preloads materials on the main menu, moves sounds to where casual allows them, and fits particles and skyboxes into TF2's own files. Everything it touches is backed up first, and Settings → Put TF2's files back undoes all of it.",
+      "Particle mods are merged into one set, and you choose which mod wins for a whole type of effect or effect by effect. Profiles keep separate mod lists, Competitive mode keeps only the mods leagues allow, and a compatibility checker flags missing textures, broken models and files in the wrong place.",
+    ],
+    setup: {
+      description: "It's one program: it keeps your mods and puts them into the game when you apply.",
+      steps: [
+        {
+          title: "Download and run it",
+          text: "It's one .exe with nothing to install, so keep it wherever you like. Windows may say it protected your PC, since the exe isn't signed: click More info, then Run anyway.",
+        },
+        {
+          title: "Let it set up TF2",
+          html: "It finds TF2 by itself and checks that your launch options have <code>+exec fastload_preload.cfg</code>. If they don't, Do it for me adds it (Steam restarts to save it).",
+        },
+        {
+          title: "Add your mods and apply",
+          text: "Import the mods already in tf/custom, or drop .zip, .rar, .7z and .vpk files or mod folders on the window. Click Apply, then launch TF2 from Steam as usual.",
+        },
+      ],
+    },
+    goesIn: "Anywhere you like",
+    removal:
+      "In its Settings, use Put TF2's files back and Restore originals, and take +exec fastload_preload.cfg out of TF2's launch options. Then delete fastload.exe and the %APPDATA%\\Fastload folder.",
+    credits: [
+      { name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" },
+      { name: "cueki", role: "casual-preloader, which the casual support builds on" },
+      { name: "Font Awesome", role: "Icons (SIL OFL 1.1)", href: "https://fontawesome.com" },
+    ],
+    links: [
+      { label: "Source on GitHub", href: "https://github.com/modworks-tf/Fastload" },
+      { label: "Releases", href: "https://github.com/modworks-tf/Fastload/releases" },
+    ],
+    faq: [
+      {
+        q: "Windows says it protected my PC.",
+        a: "The exe isn't signed, since certificates cost money. Click More info, then Run anyway. Each release has a fastload.exe.sha256 to check your download against.",
+      },
+      {
+        q: "When do I need to apply again?",
+        a: "Whenever you change your mods, and after TF2 updates. Fastload tells you when it's needed.",
+      },
+      {
+        q: "Does it manage my HUD?",
+        a: "No, HUDs stay in tf/custom as they are. Mods you import from tf/custom are moved into a backup when you apply, so they don't load twice; Settings → Restore originals puts them back.",
+      },
+      {
+        q: "Can I use it for league matches?",
+        a: "Turn on Competitive mode and apply. It keeps only the mods you pick (HUDs, crosshairs and hitsounds to start with) and puts TF2's files back to stock. Check your league's rules first.",
+      },
+      {
+        q: "It crashed.",
+        a: "It saves a crash.log in %APPDATA%\\Fastload. Attach it when you report the problem on GitHub or in the Discord.",
+      },
+    ],
+  },
+  {
+    slug: "lilith",
     name: "lilith",
+    kind: "mod",
+    category: "Menu",
     description: "A customizable, useful UI in TF2.",
     creator: "iMicro",
     version: "1.4.1",
     href: "https://github.com/WhyiMicro/lilith/releases/download/1.4.1/lilith.vpk",
+    color: "#c084fc",
+    icon: "menu",
+    card: "mods/lilith/menus.png",
+    highlights: ["FPS & net_graph", "Viewmodels & FOV", "Crosshairs", "Loadout presets", "HUD fixes", "Server list"],
+    shots: [
+      {
+        type: "image",
+        title: "The menus",
+        caption: "Every menu, opened with a key and picked with the number keys.",
+        alt: "All of lilith's menus side by side",
+        src: "mods/lilith/menus.png",
+      },
+      {
+        type: "compare",
+        title: "Transparent viewmodels",
+        caption: "Your weapon, see-through, so it never hides what's behind it.",
+        alt: "A rocket launcher viewmodel, solid and then see-through",
+        before: "mods/lilith/transparent-off.webp",
+        after: "mods/lilith/transparent-on.webp",
+        labels: ["Off", "On"],
+      },
+      {
+        type: "pair",
+        title: "Flip viewmodels",
+        caption: "Hold your weapon in either hand, switched from the menu.",
+        alt: "A shovel held on the left of the screen, and on the right",
+        left: "mods/lilith/flip-left.webp",
+        right: "mods/lilith/flip-right.webp",
+        labels: ["Left", "Right"],
+      },
+      {
+        type: "image",
+        title: "On startup",
+        caption: "lilith says hello in the console when the game starts.",
+        alt: "lilith's logo drawn in text in the TF2 console",
+        src: "mods/lilith/startup.webp",
+      },
+    ],
+    about: [
+      "lilith is a menu you open in game. It puts the settings you'd otherwise type into the console behind buttons: the FPS and net_graph readouts, viewmodels and their field of view, chat and voice, your loadout presets and your crosshair.",
+      "It also carries a few fixes for when the game misbehaves, such as reloading the HUD, textures and materials, or clearing the lighting glitches that can follow an alt-tab, and a list of up to nine servers you can join from the menu.",
+    ],
+    credits: [
+      { name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" },
+      { name: "RealWinterPyro", role: "Contributor", href: "https://github.com/RealWinterPyro" },
+      { name: "ReplayCoding", role: "Contributor", href: "https://github.com/ReplayCoding" },
+      { name: "Deer", role: "Fixed the .vpk crash in 1.4.0", href: "https://github.com/DeerUwU" },
+      { name: "wget", role: "Flipping viewmodels in game", href: "https://github.com/wgetJane" },
+      { name: "jooonior", role: "Transparent viewmodels", href: "https://github.com/jooonior" },
+      { name: "hbivnm", role: "Suggestions", href: "https://github.com/hbivnm" },
+      { name: "cheddartaco", role: "Auto RP", href: "https://gamebanana.com/members/2003624" },
+    ],
+    links: [
+      { label: "Source on GitHub", href: "https://github.com/WhyiMicro/lilith" },
+      { label: "Wiki", href: "https://github.com/WhyiMicro/lilith/wiki" },
+      { label: "Releases", href: "https://github.com/WhyiMicro/lilith/releases" },
+    ],
+    faq: [
+      {
+        q: "Why did my demo stop recording?",
+        a: "Flipping your viewmodels from the menu stops a demo you're recording. Flip them before you start recording.",
+      },
+      {
+        q: "Transparent viewmodels don't work.",
+        a: "They need DirectX level 90 or higher (mat_dxlevel 90+).",
+      },
+      {
+        q: "Where do I change the server bookmarks?",
+        a: "In lilith_servers.cfg, in the overrides folder inside tf/cfg. The wiki explains the format.",
+      },
+    ],
   },
   {
+    slug: "black-skybox",
+    name: "Black Skybox",
+    kind: "mod",
+    category: "Skybox",
+    description: "Replaces every map's sky with flat black.",
+    creator: "iMicro",
+    version: "1.0",
+    href: "https://github.com/modworks-tf/mods/releases/download/black-skybox-1.0/black_skybox.zip",
+    contains: "vpk",
+    color: "#a1a1aa",
+    icon: "sky",
+    shots: [
+      {
+        type: "compare",
+        title: "Before and after",
+        caption: "The same view of the map with its usual sky, and with Black Skybox.",
+        alt: "Buildings on a hill under a blue sky, then under a flat black sky",
+        before: "mods/black-skybox/before.webp",
+        after: "mods/black-skybox/after.webp",
+      },
+    ],
+    about: [
+      "Black Skybox swaps the sky on every map for plain black. Nothing moves or glows behind the map any more, so players, projectiles and buildings stand out against it.",
+    ],
+    credits: [{ name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" }],
+    links: [{ label: "Releases on GitHub", href: "https://github.com/modworks-tf/mods/releases" }],
+    faq: [
+      {
+        q: "The sky is back to normal on some servers.",
+        a: "Servers that enforce sv_pure only allow the game's own materials, so custom ones don't load there.",
+      },
+    ],
+  },
+  {
+    slug: "no-first-person-shields",
+    name: "No First Person Shields",
+    kind: "mod",
+    category: "Viewmodels",
+    description: "Hides the Demoman's shield in first person, but keeps it on him in third person.",
+    creator: "iMicro",
+    version: "0.5",
+    href: "https://github.com/modworks-tf/mods/releases/download/no-first-person-shields-0.5/no_first_person_shields.zip",
+    color: "#f87171",
+    icon: "shield",
+    shots: [
+      {
+        type: "slideshow",
+        title: "First and third person",
+        caption: "Each shield as you see it, with no shield in your way, and as everyone else sees you, with the shield on your arm.",
+        alt: "The Demoman with a shield equipped, in first and third person",
+        slides: [
+          { src: "mods/no-first-person-shields/1-first.webp", label: "Splendid Screen · First person" },
+          { src: "mods/no-first-person-shields/1-third.webp", label: "Splendid Screen · Third person" },
+          { src: "mods/no-first-person-shields/2-first.webp", label: "Tide Turner · First person" },
+          { src: "mods/no-first-person-shields/2-third.webp", label: "Tide Turner · Third person" },
+          { src: "mods/no-first-person-shields/3-first.webp", label: "Chargin' Targe · First person" },
+          { src: "mods/no-first-person-shields/3-third.webp", label: "Chargin' Targe · Third person" },
+        ],
+      },
+    ],
+    about: [
+      "No First Person Shields takes the shield off the Demoman's arm in first person, so it no longer covers the left side of your screen. You still have it, and everyone else still sees it on you.",
+      "It changes the Demoman's first-person arms and leaves the shields themselves alone, so it works with every shield.",
+    ],
+    credits: [{ name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" }],
+    links: [{ label: "Releases on GitHub", href: "https://github.com/modworks-tf/mods/releases" }],
+    faq: [
+      {
+        q: "The shield is back on some servers.",
+        a: "Servers that enforce sv_pure only allow the game's own models, so custom ones don't load there.",
+      },
+      {
+        q: "It stopped working after I installed another mod.",
+        a: "It replaces the Demoman's first-person arms, so another mod that changes them (custom animations, for example) clashes with it, and only one of the two loads.",
+      },
+    ],
+  },
+  {
+    slug: "venom-crosshairs",
     name: "Venom Crosshairs",
+    kind: "tool",
+    category: "Crosshairs",
     description: "A tool to create highly customizable, weapon-specific crosshairs.",
     creator: "hbivnm",
     version: "beta 18.0",
     href: "https://github.com/hbivnm/Venom-Crosshairs/releases/download/beta18/VenomCrosshairs_b18.0.zip",
-    tags: ["tool"],
+    color: "#4ade80",
+    icon: "crosshair",
+    card: "mods/venom-crosshairs/app.png",
+    cardFit: "contain",
+    shots: [
+      {
+        type: "image",
+        title: "The program",
+        caption: "Pick a class, a weapon and a crosshair, and every pairing you add lists at the bottom.",
+        alt: "The Venom Crosshairs window with a list of crosshairs set per weapon",
+        src: "mods/venom-crosshairs/app.png",
+      },
+    ],
+    about: [
+      "Venom Crosshairs gives every weapon its own crosshair. You set them up in a window, and it writes the config into tf/custom for you. It can change the explosion effect too.",
+    ],
+    credits: [
+      { name: "hbivnm", role: "Creator", href: "https://github.com/hbivnm" },
+      { name: "joshuawn", role: "The original idea of weapon-specific crosshairs", href: "https://www.teamfortress.tv/user/joshuawn" },
+      { name: "Yusuke Kamiyamane", role: "Fugue icons (CC BY 3.0)", href: "http://p.yusukekamiyamane.com/" },
+    ],
+    links: [
+      { label: "Source on GitHub", href: "https://github.com/hbivnm/Venom-Crosshairs" },
+      { label: "Wiki", href: "https://github.com/hbivnm/Venom-Crosshairs/wiki" },
+      { label: "teamfortress.tv thread", href: "https://www.teamfortress.tv/62638/venom-crosshairs-weapon-crosshairs-made-easy" },
+    ],
+    faq: [
+      {
+        q: "Where do I unzip it?",
+        a: "Anywhere except tf/custom. It writes its own files there when you press Install/Update.",
+      },
+      {
+        q: "My crosshair didn't change.",
+        a: "Close TF2 before installing, then set cl_crosshair_file \"\" in the console. An older weapon-crosshair folder in tf/custom can also get in the way: delete it or rename it to _VenomCrosshairsConfig.",
+      },
+      {
+        q: "Malwarebytes flags it.",
+        a: "It reports it as MachineLearning/Anomalous, a guess its scanner makes about many small programs. Exclude the VenomCrosshairs folder to use it.",
+      },
+    ],
   },
   {
+    slug: "flat-textures",
     name: "Flat Textures",
+    kind: "mod",
+    category: "Textures",
     description: "Overhauls TF2's textures to be a flat color.",
     creator: "flewvar, JarateKing & Eduardobiscoito100",
     version: "2.5",
     href: "https://gamebanana.com/dl/1658611",
+    format: "RAR archive",
+    color: "#38bdf8",
+    icon: "palette",
+    card: "mods/flat-textures/after.webp",
+    shots: [
+      {
+        type: "compare",
+        title: "Before and after",
+        caption: "The same room with the game's textures and with Flat Textures.",
+        alt: "A concrete garage with TF2's normal textures, then with flat colours",
+        before: "mods/flat-textures/before.webp",
+        after: "mods/flat-textures/after.webp",
+      },
+    ],
+    about: [
+      "Flat Textures replaces TF2's world textures with flat colours. Maps keep their shape and colours, but walls and floors lose their detail.",
+    ],
+    credits: [
+      { name: "flewvar", role: "Creator" },
+      { name: "JarateKing", role: "Creator" },
+      { name: "Eduardobiscoito100", role: "Creator" },
+    ],
+    faq: [
+      {
+        q: "The textures are back to normal on some servers.",
+        a: "Servers that enforce sv_pure only allow the game's own textures, so custom ones don't load there.",
+      },
+    ],
   },
   {
+    slug: "no-hats",
     name: "No Hats",
+    kind: "mod",
+    category: "Cosmetics",
     description: "Stops the game loading cosmetics, but keeps each merc's default headgear.",
     creator: "pvs",
     version: "latest",
-    href: "https://pevhs.ch/tf2/vpk/nhbgum/no_hats_bgum.vpk",
+    href: "https://gamebanana.com/dl/1835175",
+    gamebanana: 205768,
+    format: "ZIP archive",
+    contains: "vpk",
+    color: "#fb923c",
+    icon: "cap",
+    card: "mods/no-hats/card.webp",
+    shots: [
+      {
+        type: "compare",
+        title: "Before and after",
+        caption: "The same loadout: bunny ears without No Hats, the Engineer's own hard hat with it.",
+        alt: "An Engineer in the loadout screen wearing bunny ears, then his default hard hat",
+        before: "mods/no-hats/before.webp",
+        after: "mods/no-hats/after.webp",
+      },
+    ],
+    about: [
+      "No Hats stops the game from loading cosmetics, so every player looks like their class. Each merc keeps their default headgear, so they still look like themselves.",
+      "The download is the whole pack: no_hats_bgum.vpk is No Hats itself, and the other .vpk files beside it are optional extras.",
+    ],
+    credits: [{ name: "pvs", role: "Creator" }],
+    links: [{ label: "GameBanana page", href: "https://gamebanana.com/mods/205768" }],
+    faq: [
+      {
+        q: "Which of the .vpk files do I need?",
+        a: "Only no_hats_bgum.vpk. The others each hide something more if you want them to: unusual effects, weapon skins, festivizers, action items and so on. Its README says what each one does.",
+      },
+    ],
   },
   {
+    slug: "lerp-15-2",
+    name: "15.2 Lerp",
+    kind: "snippet",
+    category: "Network",
+    description: "Draws other players closer to where they really are, with 15.2 ms of lerp instead of 100.",
+    creator: "iMicro",
+    version: "15.2 ms",
+    snippet: "cl_interp .0152;cl_interp_ratio 1;cl_updaterate 67;cl_cmdrate 67;rate 100000",
+    color: "#facc15",
+    icon: "signal",
+    card: "mods/lerp-15-2/card.webp",
+    shots: [
+      {
+        type: "image",
+        title: "In the net_graph",
+        caption: "The lerp readout in net_graph once it's set.",
+        alt: "TF2's net_graph showing lerp at 15.0 ms",
+        src: "mods/lerp-15-2/netgraph.png",
+        pixel: true,
+      },
+    ],
+    about: [
+      "Lerp (interpolation) is how far behind the server the game draws other players, so it always has two updates to blend between. TF2 leaves it at 100 ms. This sets it to 15.2 ms, just over the 15.15 ms between updates on a 66-tick server: about as low as it goes, so players on your screen are closer to where they really are.",
+      "With less to blend over, players can look a little choppier when packets are lost. It's a few lines of console commands, not a file for tf/custom: they go in your autoexec, which the game runs every time it starts.",
+    ],
+    credits: [{ name: "iMicro", role: "Snippet", href: "https://github.com/WhyiMicro" }],
+    links: [{ label: "mastercomfig's docs", href: "https://docs.mastercomfig.com" }],
+    // mastercomfig, the most used TF2 config, runs its own autoexec and sets
+    // lerp again on every class change, so it needs steps of its own.
+    extraSteps: {
+      id: "mastercomfig",
+      title: "With mastercomfig",
+      description: "mastercomfig sets your lerp itself, and its autoexec replaces yours. If you use it, do this instead.",
+      steps: [
+        {
+          title: "Let it leave lerp alone",
+          html: "In tf/cfg/overrides, open <code>modules.cfg</code> (make it if it isn't there) and add <code>snapshot_buffer=custom</code> on a line of its own. Otherwise mastercomfig sets its own lerp every time you pick a class.",
+        },
+        {
+          title: "Paste it into its autoexec",
+          html: "Paste the snippet into <code>autoexec.cfg</code> in that same overrides folder. mastercomfig's autoexec takes the place of tf/cfg/autoexec.cfg, so one there isn't run.",
+        },
+        {
+          title: "Restart the game",
+          text: "mastercomfig runs your overrides after its own settings. Type net_graph 1 in the console to see your lerp.",
+        },
+      ],
+    },
+    faq: [
+      {
+        q: "My lerp isn't 15.2.",
+        a: "Something runs after your autoexec and sets it again. Class configs (tf/cfg/scout.cfg and the rest) run every time you pick that class, and config packs and some HUDs set lerp too. Search tf/cfg and tf/custom for cl_interp and take it out. mastercomfig does it on every class change: see With mastercomfig above.",
+      },
+      {
+        q: "It works in my game but not on some servers.",
+        a: "Servers can set limits on lerp (sv_client_min_interp_ratio and its friends), and the game keeps to them. There your lerp is the nearest the server allows.",
+      },
+      {
+        q: "How do I check it?",
+        a: "Type net_graph 1 in the console. The lerp it shows should read 15.2 ms.",
+      },
+    ],
+  },
+  {
+    slug: "competitive-viewmodels",
     name: "Yttrium's Competitive Viewmodels",
+    kind: "tool",
+    category: "Viewmodels",
     description: "A customizable tool to hide weapon viewmodels selectively.",
     creator: "Yttrium",
     version: "1.4.1",
     href: "https://github.com/Yttrium-tYcLief/CompVMInstaller/releases/download/v1.4.1/CompVMInstaller_1.4.1.exe",
-    tags: ["tool"],
+    color: "#f472b6",
+    icon: "viewmodel",
+    card: "mods/competitive-viewmodels/installer.png",
+    cardFit: "contain",
+    shots: [
+      {
+        type: "image",
+        title: "The installer",
+        caption: "Tick the viewmodels to hide for each class, with a preview above.",
+        alt: "The Competitive Viewmodel Installer window with Scout's weapons listed",
+        src: "mods/competitive-viewmodels/installer.png",
+      },
+    ],
+    about: [
+      "An installer for Yttrium's Competitive Viewmodels. Pick which weapons' viewmodels to hide and which to keep, and it puts the files in place for you.",
+    ],
+    credits: [{ name: "Yttrium", role: "Creator", href: "https://github.com/Yttrium-tYcLief" }],
+    links: [{ label: "Source on GitHub", href: "https://github.com/Yttrium-tYcLief/CompVMInstaller" }],
+  },
+];
+
+/** Everything on the Mods page, programs and snippets included; `kind` picks the install steps. */
+export const mods = all;
+
+/** Where an item's page is in the app. */
+export const pageOf = (item: Tf2Mod) => `/app/mods/${item.slug}`;
+
+/** "v1.4.1", but "beta 18.0" and "latest" as they are. */
+export const versionLabel = (version: string) => (/^\d/.test(version) ? `v${version}` : version);
+
+/** What an item's download is: what it says, or what its address ends in. */
+export const formatOf = (item: Tf2Mod) => item.format ?? fileType(item.href);
+
+/** What the download is, from its address. */
+export function fileType(href = "") {
+  if (href.endsWith(".vpk")) return "VPK file";
+  if (href.endsWith(".zip")) return "ZIP archive";
+  if (href.endsWith(".exe")) return "Windows installer";
+  return "Download";
+}
+
+/** The site a download comes from, e.g. "github.com". */
+export const sourceOf = (href: string) => new URL(href).hostname.replace(/^www\./, "");
+
+export const installSteps = [
+  {
+    title: "Open your custom folder",
+    text: "In Steam, right-click Team Fortress 2 → Manage → Browse local files, then open tf/custom.",
+  },
+  {
+    title: "Drop the mod in",
+    text: "Put the .vpk file, or the mod's folder from inside the .zip, straight into tf/custom.",
+  },
+  {
+    title: "Restart the game",
+    text: "TF2 reads custom files when it starts, so close it fully and launch it again.",
+  },
+];
+
+export const snippetSteps = [
+  {
+    title: "Open your cfg folder",
+    text: "In Steam, right-click Team Fortress 2 → Manage → Browse local files, then open tf/cfg.",
+  },
+  {
+    title: "Paste it into autoexec.cfg",
+    text: "Open autoexec.cfg in a text editor, or make it if it isn't there (check it isn't autoexec.cfg.txt), and paste the snippet on a line of its own at the end. A config of yours somewhere else that sets the same commands can undo it.",
+  },
+  {
+    title: "Restart the game",
+    text: "The autoexec runs when TF2 starts. Type net_graph 1 in the console to see your lerp.",
+  },
+];
+
+export const toolSteps = [
+  {
+    title: "Download and open it",
+    text: "Tools are programs rather than files for the game. Unzip it if it came zipped, then run it.",
+  },
+  {
+    title: "Point it at TF2",
+    text: "Let it find your Team Fortress 2 folder, or pick it yourself. It writes its files into tf/custom for you.",
+  },
+  {
+    title: "Restart the game",
+    text: "TF2 reads custom files when it starts, so close it fully and launch it again.",
+  },
+];
+
+export const faq = [
+  {
+    q: "Where do TF2 mods go?",
+    a: "In tf/custom inside the game's folder, usually Steam/steamapps/common/Team Fortress 2/tf/custom. Each mod is a .vpk file or a folder of its own.",
+  },
+  {
+    q: "Can these get me banned?",
+    a: "No. HUDs, crosshairs, textures and viewmodel settings are files the game itself loads from tf/custom; none of them read or change the game's memory. Some servers enforce sv_pure, which can stop custom textures and models from loading there.",
+  },
+  {
+    q: "How do I remove a mod?",
+    a: "Delete its .vpk or folder from tf/custom and restart the game.",
+  },
+  {
+    q: "Who made these?",
+    a: "Fastload, lilith, Black Skybox and No First Person Shields are made by iMicro, who runs this site. Every other mod is the work of the creator named on its card, and downloads straight from their own page.",
+  },
+  {
+    q: "A mod stopped working after an update. What now?",
+    a: "Game updates sometimes break HUDs and textures. Grab the latest version from the mod's card, and if that doesn't fix it, ask in the Discord.",
   },
 ];

@@ -1,0 +1,69 @@
+---
+/** The Crosshair Maker: draw a TF2 crosshair and download it ready for tf/custom. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { CrosshairMaker } from "@/components/tools/CrosshairMaker";
+import { CROSSHAIR_MAKER } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "My crosshair doesn't show on casual servers.",
+    a: `Casual servers don't allow cl_crosshair_file ../replay/thumbnails/… . Choose "All weapons" before downloading: it adds a script for every weapon that draws your crosshair, and with cl_crosshair_file "" the game uses those, casual included.`,
+  },
+  {
+    q: "What does All weapons put in the folder?",
+    a: "Your crosshair, plus a copy of each weapon's script from your own game with only its crosshair changed. They're read from your tf folder in this browser, so they match your version; nothing is uploaded. After a TF2 update that changes weapons, download again so they still match.",
+  },
+  {
+    q: "All weapons doesn't work for me.",
+    a: 'Check cl_crosshair_file is "" (any file set there is drawn instead). If another mod in tf/custom has weapon scripts of its own, another crosshair pack for one, only one set is used: the one in the folder whose name comes first alphabetically. Remove the other or rename this folder to sort first.',
+  },
+  {
+    q: "The colours look different in game.",
+    a: "TF2 tints the crosshair with its crosshair colour. Set it to white (cl_crosshair_red 255; cl_crosshair_green 255; cl_crosshair_blue 255) and it shows the colours you drew; any other colour tints them.",
+  },
+  {
+    q: "How do I make it bigger or smaller?",
+    a: "With cl_crosshair_scale. 32 is the default; a higher number draws it bigger.",
+  },
+  {
+    q: "How do I go back to the normal crosshair?",
+    a: 'Type cl_crosshair_file "" in the console. Your drawing stays in tf/custom for next time. If you downloaded All weapons, delete its folder from tf/custom too.',
+  },
+  {
+    q: "Is my drawing saved?",
+    a: "In this browser, yes: the canvas is kept as you draw, so you can close the page and carry on later. Download it to keep it anywhere else.",
+  },
+];
+---
+
+<App
+  title="Crosshair Maker · modworks.tf"
+  description="Draw your own TF2 crosshair pixel by pixel and download it as a .vtf and .vmt, ready for tf/custom."
+  section="tools"
+  color={CROSSHAIR_MAKER.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Crosshair Maker" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${CROSSHAIR_MAKER.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={CROSSHAIR_MAKER.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{CROSSHAIR_MAKER.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Draw a crosshair pixel by pixel at 64, 128, 256 or a size of your own, then download it as a .vtf and .vmt for
+          tf/custom, on its own or with a script for every weapon so it works on casual servers.
+        </p>
+      </div>
+    </div>
+
+    <CrosshairMaker client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>

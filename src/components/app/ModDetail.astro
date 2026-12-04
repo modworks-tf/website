@@ -1,0 +1,155 @@
+---
+/**
+ * One mod's, tool's or snippet's page, laid out as every download's is
+ * (DetailPage): for a snippet, the commands to copy under the header; any
+ * second way to set it up after the install; and the others in the list
+ * down the side.
+ */
+import DetailPage from "./DetailPage.astro";
+import { ArrowUpRightIcon, CaretRightIcon } from "@/components/ui/icons";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Steps } from "@/components/app/Steps";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Snippet } from "@/components/app/Snippet";
+import { Gallery } from "@/components/app/Gallery";
+import { resolveShot } from "../../lib/shots";
+import { countKeyFor, counterOf } from "../../lib/downloads";
+import { getCount } from "../../lib/download-counts";
+import {
+  installSteps,
+  toolSteps,
+  snippetSteps,
+  pageOf,
+  versionLabel,
+  formatOf,
+  sourceOf,
+  mods,
+  type Tf2Mod,
+} from "../../data/tf2";
+
+interface Props {
+  item: Tf2Mod;
+}
+
+const { item } = Astro.props;
+const isMod = item.kind === "mod";
+const isSnippet = item.kind === "snippet";
+const list = "/app/mods";
+const others = mods.filter((other) => other !== item);
+const file = formatOf(item);
+const details = (
+  isSnippet
+    ? [
+        ["Sets", item.version],
+        ["Category", item.category],
+        ["Format", "Console commands"],
+        ["Goes in", "tf/cfg/autoexec.cfg"],
+      ]
+    : [
+        ["Version", versionLabel(item.version)],
+        ["Category", item.category],
+        ["Format", file],
+        ["Source", item.href ? sourceOf(item.href) : ""],
+        ["Goes in", item.goesIn ?? (isMod ? "tf/custom" : "Anywhere; it fills tf/custom")],
+      ]
+).map(([label, value]) => ({ label, value }));
+const removal = item.removal
+  ? { q: "How do I remove it?", a: item.removal }
+  : isSnippet
+  ? {
+      q: "How do I remove it?",
+      a: `Delete the snippet from your autoexec${item.extraSteps?.id === "mastercomfig" ? " (and snapshot_buffer=custom, if you added it for mastercomfig)" : ""}, then restart the game.`,
+    }
+  : isMod
+    ? { q: "How do I remove it?", a: `Delete its ${item.href?.endsWith(".vpk") || item.contains === "vpk" ? ".vpk" : "folder"} from tf/custom and restart the game.` }
+    : { q: "How do I remove it?", a: "Delete the files it installed from tf/custom, then the program's own folder." };
+const questions = [...(item.faq ?? []), removal];
+const shots = await Promise.all((item.shots ?? []).map(resolveShot));
+const countKey = countKeyFor(item);
+const downloads = countKey ? { key: countKey, count: await getCount(countKey), counter: counterOf(countKey) } : undefined;
+const card = "gap-0 py-0";
+const cardHeader = "border-b py-4";
+---
+
+<DetailPage
+  title={`${item.name} · modworks.tf`}
+  metaDescription={`${item.name} by ${item.creator}: ${item.description}`}
+  section="mods"
+  top={{ title: "Mods", href: list, page: item.name }}
+  back={list}
+  color={item.color}
+  icon={item.icon}
+  badges={[item.category, isSnippet ? "Snippet" : isMod ? "Mod" : "Program"]}
+  name={item.name}
+  creator={{ name: item.creator }}
+  description={item.description}
+  download={item.href ? { href: item.href, version: versionLabel(item.version), caption: `${file} from ${sourceOf(item.href)}` } : undefined}
+  about={item.about}
+  steps={{
+    title: isSnippet ? "Setting it up" : isMod ? "Installing it" : "Using it",
+    description:
+      item.setup?.description ??
+      (isSnippet
+        ? "It goes in your autoexec, the config the game runs at every start."
+        : isMod
+          ? "It goes in tf/custom, like every TF2 mod."
+          : "It's a program: it makes the files and puts them in place."),
+    steps: item.setup?.steps ?? (isSnippet ? snippetSteps : isMod ? installSteps : toolSteps),
+  }}
+  faq={questions}
+  details={details}
+  credits={item.credits}
+  links={item.links}
+  downloads={downloads}>
+  {
+    item.snippet && (
+      <div slot="header" class="relative border-t px-6 py-4">
+        <p class="mb-2 text-xs font-medium text-muted-foreground">Paste this into your autoexec</p>
+        <Snippet client:visible code={item.snippet} />
+      </div>
+    )
+  }
+
+  {
+    shots.length > 0 && (
+      <div slot="preview">
+        <Gallery client:visible shots={shots} />
+      </div>
+    )
+  }
+
+  {
+    item.extraSteps && (
+      <Steps id={item.extraSteps.id} title={item.extraSteps.title} description={item.extraSteps.description} steps={item.extraSteps.steps} />
+    )
+  }
+
+  {
+    others.length > 0 && (
+      <Card slot="side" className={card}>
+        <CardHeader className={cardHeader}>
+          <CardTitle className="text-base font-semibold">More modifications</CardTitle>
+          <CardDescription>
+            <a href={list} class="inline-flex items-center gap-1 hover:text-foreground">
+              See them all <ArrowUpRightIcon className="size-3" />
+            </a>
+          </CardDescription>
+        </CardHeader>
+        <ul class="divide-y">
+          {others.map((other) => (
+            <li style={`--mod: ${other.color}`}>
+              <a href={pageOf(other)} class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/50">
+                <ModBadge name={other.icon} className="size-8" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{other.name}</span>
+                  <span class="block text-xs text-muted-foreground">{other.category}</span>
+                </span>
+                <CaretRightIcon className="size-3.5 text-muted-foreground" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    )
+  }
+</DetailPage>

@@ -1,0 +1,141 @@
+---
+/**
+ * Brings every download count on the page up to date in the browser, so they
+ * keep counting between deploys, and fills in any the build couldn't get
+ * (GitHub turns Cloudflare's builders away when they've used up its limit).
+ *
+ *   data-count="<key>"          the count, written out ("65,391"); with
+ *                               data-count-format="short", "65.4k"
+ *   data-count-total="<keys>"   the sum of several, keys split by spaces
+ *   data-count-bar="<key>"      a bar as wide as its share of the largest in
+ *                               its data-count-bars list, whose rows are
+ *                               sorted by their counts
+ *   data-count-wrap             shown once a count inside it is known
+ *
+ * The counts come from the site's own /api/counts (functions/api/counts.ts),
+ * one request for all of them, which reads GitHub and GameBanana at most
+ * every half hour for everyone. They're kept in the browser for fifteen
+ * minutes, so moving between pages asks nothing at all. Only if /api/counts
+ * doesn't answer (the dev server doesn't run it) does the browser ask the
+ * sites itself, keeping each count the same way; and the last count it had
+ * stands in whenever neither answers.
+ */
+---
+
+<script>
+  import { fetchCount, formatCount, formatShort, type CountKey } from "../lib/downloads";
+
+  const KEEP_FOR = 15 * 60 * 1000;
+
+  interface Saved<T> {
+    at: number;
+    value: T;
+  }
+  function read<T>(name: string): Saved<T> | null {
+    try {
+      return JSON.parse(localStorage.getItem(name) ?? "null");
+    } catch {
+      return null;
+    }
+  }
+  function write<T>(name: string, value: T) {
+    try {
+      localStorage.setItem(name, JSON.stringify({ at: Date.now(), value }));
+    } catch {}
+  }
+  function fresh<T>(saved: Saved<T> | null): saved is Saved<T> {
+    return !!saved && Date.now() - saved.at < KEEP_FOR;
+  }
+
+  type Counts = Record<CountKey, number | null>;
+  const SITE = "modworks:counts";
+
+  // Every count at once from /api/counts: asked once per visit at most, and
+  // not at all while the last answer is fresh. Null if it doesn't answer.
+  let site: Promise<Counts | null> | null = null;
+  const fromSite = () =>
+    (site ??= (async () => {
+      const saved = read<Counts>(SITE);
+      if (fresh(saved)) return saved.value;
+      try {
+        const response = await fetch("/api/counts");
+        if (response.ok && response.headers.get("content-type")?.includes("json")) {
+          const { counts } = (await response.json()) as { counts: Counts };
+          write(SITE, counts);
+          return counts;
+        }
+      } catch {}
+      return null;
+    })());
+
+  const asked = new Map<CountKey, Promise<number | null>>();
+
+  function count(key: CountKey): Promise<number | null> {
+    let pending = asked.get(key);
+    if (pending) return pending;
+    pending = fromSite().then((counts) => {
+      const value = counts?.[key];
+      if (typeof value === "number") return value;
+      return ask(key);
+    });
+    asked.set(key, pending);
+    return pending;
+  }
+
+  // Asks the count's own site, when /api/counts can't say.
+  async function ask(key: CountKey): Promise<number | null> {
+    const stored = `modworks:count:${key}`;
+    const saved = read<number>(stored);
+    if (fresh(saved)) return saved.value;
+    const value = await fetchCount(key);
+    if (value === null) {
+      asked.delete(key); // Asked again on the next page.
+      return saved?.value ?? read<Counts>(SITE)?.value[key] ?? null;
+    }
+    write(stored, value);
+    return value;
+  }
+
+  function show(el: HTMLElement, value: number) {
+    el.textContent = el.dataset.countFormat === "short" ? formatShort(value) : formatCount(value);
+    el.closest<HTMLElement>("[data-count-wrap]")?.removeAttribute("hidden");
+  }
+
+  async function refresh() {
+    const singles = [...document.querySelectorAll<HTMLElement>("[data-count]")];
+    const totals = [...document.querySelectorAll<HTMLElement>("[data-count-total]")];
+    const lists = [...document.querySelectorAll<HTMLElement>("[data-count-bars]")];
+    if (!singles.length && !totals.length && !lists.length) return;
+
+    await Promise.all([
+      ...singles.map(async (el) => {
+        const value = await count(el.dataset.count!);
+        if (value !== null) show(el, value);
+      }),
+      ...totals.map(async (el) => {
+        const values = await Promise.all(el.dataset.countTotal!.split(" ").filter(Boolean).map(count));
+        // Only if every part answered: a total missing one would go down.
+        if (values.every((value) => value !== null)) show(el, values.reduce((a, b) => a! + b!, 0)!);
+      }),
+      ...lists.map(async (list) => {
+        const bars = [...list.querySelectorAll<HTMLElement>("[data-count-bar]")];
+        const values = await Promise.all(bars.map((bar) => count(bar.dataset.countBar!)));
+        const max = Math.max(...values.map((value) => value ?? 0));
+        if (!max) return;
+        bars.forEach((bar, i) => {
+          if (values[i] !== null) bar.style.width = `${(values[i]! / max) * 100}%`;
+        });
+        // Put the rows back in order, most first, in case the build ranked
+        // them without some of the counts. Rows with no bar stay at the end.
+        const rows = bars
+          .map((bar, i) => ({ row: bar.closest("li")!, value: values[i] ?? -1 }))
+          .sort((a, b) => b.value - a.value);
+        const rest = [...list.children].filter((row) => !rows.some((entry) => entry.row === row));
+        list.append(...rows.map((entry) => entry.row), ...rest);
+      }),
+    ]);
+  }
+
+  // Runs on the first load and after every page change.
+  document.addEventListener("astro:page-load", refresh);
+</script>

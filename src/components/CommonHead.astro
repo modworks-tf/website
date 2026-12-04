@@ -9,8 +9,8 @@ interface Props {
 
 const {
   title = "modworks.tf",
-  description = "Mods and tools for Minecraft, Team Fortress 2 and Discord: Cryptic for Hypixel SkyBlock, a hand-picked set of TF2 mods, and Discord client mods.",
-  image = "/cryptic/menu.webp",
+  description = "A hand-picked set of Team Fortress 2 mods: an in-game menu, crosshairs, textures and viewmodels. Plus Cryptic for Hypixel SkyBlock and Discord client mods.",
+  image,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -20,18 +20,40 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <title>{title}</title>
 <meta name="description" content={description} />
 <meta name="generator" content={Astro.generator} />
-<meta name="theme-color" content="#0b0b0d" />
+<meta name="theme-color" content="#0a0a0a" />
 <link rel="canonical" href={canonical} />
 <link rel="icon" type="image/png" href="/favicon.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="modworks.tf" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
-<meta property="og:image" content={new URL(image, Astro.site)} />
-<meta name="twitter:card" content="summary_large_image" />
+{image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
 
 <ClientRouter />
+
+<script>
+  // Launch (landing → dashboard) and Return (dashboard → landing) get their
+  // own transition; pages inside the dashboard still change in place. The
+  // attribute picks the animation in global.css. A swap copies the new page's
+  // <html> attributes over, so it's put back after the swap and taken off
+  // once the transition ends.
+  const inApp = (url: URL) => url.pathname === "/app" || url.pathname.startsWith("/app/");
+  let launch: "in" | "out" | null = null;
+
+  document.addEventListener("astro:before-preparation", (event) => {
+    launch = inApp(event.from) === inApp(event.to) ? null : inApp(event.to) ? "in" : "out";
+    if (launch) document.documentElement.dataset.launch = launch;
+  });
+  document.addEventListener("astro:before-swap", (event) => {
+    if (!launch) return;
+    const done = () => delete document.documentElement.dataset.launch;
+    event.viewTransition.finished.then(done, done);
+  });
+  document.addEventListener("astro:after-swap", () => {
+    if (launch) document.documentElement.dataset.launch = launch;
+    launch = null;
+  });
+</script>

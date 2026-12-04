@@ -1,0 +1,77 @@
+---
+/** No Hands: hide the viewmodel's hands, keeping them on the weapons the player picks, as a .vpk. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { NoHands } from "@/components/tools/NoHands";
+import { NO_HANDS } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "Is anything uploaded?",
+    a: "No. The tool reads your TF2 files where they are, in this browser, and the .vpk is made here too. Your choices are kept in this browser for next time.",
+  },
+  {
+    q: "How is this different from an invisible hands pack?",
+    a: "Packs like Invisible Hands Redone empty each class's arms model, and a class has one arms model for all of its weapons, so the hands go from everything. This tool leaves the arms alone and hides them in the animations instead: each weapon plays its own, so the hands can go from one weapon and stay on the next. The weapon itself stays exactly where the game draws it.",
+  },
+  {
+    q: "Why do some weapons switch together?",
+    a: "The hands are hidden in the animations, and some weapons play the same ones: Soldier's Shotgun, Reserve Shooter and Panic Attack all play the Shotgun's, for one. Weapons are grouped the way the game picks their animations, so a group is everything that has to go together.",
+  },
+  {
+    q: "Some weapons vanish along with the hands.",
+    a: "Anything that's part of the hands goes with them: the Gunslinger, which is drawn as Engineer's arm, and gloves built as hands, such as the Hot Hand, the Holiday Punch, the Warrior's Spirit and the Eviction Notice. Give those their hands back to see them. A few, the Apoco-Fists and the Bread Bite, are only partly built on the hands, and some of their edges stretch out of shape when the hands go: keep the hands on those. Pick a weapon in the preview to see exactly what it looks like.",
+  },
+  {
+    q: "Spy's watch still has a hand.",
+    a: "The cloak watches are drawn by models of their own, each with its hand built in and its own animations, not by Spy's arms, so this tool can't take that hand away. That's why the watches aren't in Spy's list.",
+  },
+  {
+    q: "How do I install it?",
+    a: "Put modworks_nohands.vpk in tf/custom and restart TF2. To undo it, delete the file.",
+  },
+  {
+    q: "I also use the Viewmodel Editor.",
+    a: "Both files replace each class's _animations.mdl, and TF2 only loads one. If you've moved viewmodels in the editor in this browser, this tool offers to include those positions, so its file has both: then remove modworks_viewmodels.vpk. The same goes for any other mod that replaces those animations.",
+  },
+  {
+    q: "Does it work on every server?",
+    a: "Servers with sv_pure turned on can refuse custom models and animations, and there your hands are back. Everywhere else they're gone where you chose.",
+  },
+  {
+    q: "TF2 updated and something looks off.",
+    a: "If an update changes the animations, open the tool again and generate a new file: your choices are still here, and it reads the updated game.",
+  },
+];
+---
+
+<App
+  title="No Hands · modworks.tf"
+  description="Hide your TF2 viewmodel's hands and keep them on just the weapons you pick, previewed as the game draws them, as a .vpk for tf/custom."
+  section="tools"
+  color={NO_HANDS.color}
+  top={{ title: "Tools", href: "/app/tools", page: "No Hands" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${NO_HANDS.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={NO_HANDS.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{NO_HANDS.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Hide your viewmodel's hands and pick the weapons that keep them, previewed as the game draws them, then download
+          a .vpk for tf/custom.
+        </p>
+      </div>
+    </div>
+
+    <NoHands client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>

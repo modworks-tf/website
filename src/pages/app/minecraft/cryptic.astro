@@ -1,0 +1,141 @@
+---
+/**
+ * Cryptic's page, laid out as every download's page is (DetailPage), with
+ * what's new from GitHub after the setup. LatestRelease keeps the download
+ * and version current in the browser.
+ */
+import DetailPage from "../../../components/app/DetailPage.astro";
+import LatestRelease from "../../../components/LatestRelease.astro";
+import { ArrowRightIcon } from "@/components/ui/icons";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReleaseNotes } from "@/components/other/ReleaseNotes";
+import { CRYPTIC_COLOR, faq } from "../../../data/cryptic";
+import { getReleases, formatDate, formatSize, REPO, RELEASES_URL } from "../../../lib/releases";
+import { DISCORD } from "../../../data/contact";
+import { repoKey } from "../../../lib/downloads";
+import { getCount } from "../../../lib/download-counts";
+
+const releases = await getReleases(4);
+const latest = releases[0];
+const download = latest?.jarUrl ?? RELEASES_URL;
+const GITHUB = `https://github.com/${REPO}`;
+const countKey = repoKey(REPO);
+const downloads = { key: countKey, count: await getCount(countKey), counter: "GitHub" };
+
+// Release titles are often just the version again; keep only what they add.
+const releaseTitle = (name: string) =>
+  name
+    .replace(/^Cryptic\s+/, "")
+    .replace(/\s*\(Minecraft[^)]*\)/, "")
+    .replace(/^v?\d+(\.\d+)*(-[\d.]+)?\s*[:·—-]?\s*/, "");
+
+const notes = releases.map((r) => ({
+  version: r.version,
+  title: releaseTitle(r.name),
+  date: formatDate(r.date),
+  html: r.html,
+  jarUrl: r.jarUrl,
+  jarName: r.jarName,
+}));
+
+const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+const steps = [
+  {
+    title: "Fabric for 26.2",
+    html: `Install ${link("https://fabricmc.net/use/", "Fabric Loader")} 0.19.5 or newer for Minecraft 26.2, or make a Fabric instance in Prism or Modrinth.`,
+  },
+  {
+    title: "Two libraries",
+    html: `Add ${link("https://modrinth.com/mod/fabric-api", "Fabric API")} and ${link("https://modrinth.com/mod/fabric-language-kotlin", "Fabric Language Kotlin")} to your mods folder. Cryptic needs Java 25.`,
+  },
+  {
+    title: "Drop in Cryptic",
+    html: `Put <a href="${download}" data-latest-download>the Cryptic jar</a> in the same folder and start the game. Right Shift opens the menu.`,
+  },
+];
+
+const details: { label: string; value: string; live?: "version" | "size" }[] = [
+  latest ? { label: "Version", value: latest.version, live: "version" } : { label: "Version", value: "latest" },
+  { label: "Minecraft", value: latest?.minecraft ?? "26.2" },
+  { label: "Loader", value: "Fabric 0.19.5+" },
+  { label: "Java", value: "25" },
+  { label: "Modules", value: "100+" },
+  ...(latest?.jarSize ? [{ label: "Size", value: formatSize(latest.jarSize), live: "size" as const }] : []),
+  { label: "Licence", value: "Cryptic Non-Commercial" },
+];
+const credits = [
+  { name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" },
+  { name: "Odin", role: "Terminals, puzzles, timers and more", href: "https://github.com/odtheking/Odin" },
+  { name: "dtMap", role: "The dungeon map and score", href: "https://github.com/ricedotwho/dtMap" },
+  { name: "NoammAddons", role: "Door keys, room alerts, device solvers and more", href: "https://github.com/Noamm9/NoammAddons" },
+  { name: "Blade Addons", role: "Secret timer, leap count", href: "https://github.com/BladeMasterGabe/blade-addons" },
+  { name: "SkyOcean", role: "Fishing hotspots", href: "https://github.com/meowdding/SkyOcean" },
+];
+const links = [
+  { label: "Source on GitHub", href: GITHUB },
+  { label: "All releases", href: RELEASES_URL },
+  { label: "Report a bug", href: `${GITHUB}/issues` },
+  { label: "Every credit and licence", href: `${GITHUB}/blob/master/THIRD_PARTY_NOTICES.md` },
+  { label: "Discord server", href: DISCORD },
+];
+---
+
+<DetailPage
+  title="Cryptic · a Hypixel SkyBlock mod for Minecraft 26.2"
+  metaDescription="Cryptic puts dungeon solvers, Floor 7 tools, Crystal Hollows helpers and a clean in-game menu into one Fabric mod for Hypixel SkyBlock."
+  section="minecraft"
+  top={{ title: "Minecraft", href: "/app/minecraft", page: "Cryptic" }}
+  back="/app/minecraft"
+  color={CRYPTIC_COLOR}
+  icon="cube"
+  badges={["Hypixel SkyBlock", "Fabric mod"]}
+  name="Cryptic"
+  creator={{ name: "iMicro" }}
+  description="Dungeon solvers, Floor 7 tools, Crystal Hollows helpers and the small things you use every session, in a single Fabric mod with a menu that gets out of the way."
+  download={{ href: download, version: latest?.version, caption: "JAR file from github.com", live: true, ink: "white" }}
+  about={[
+    "One mod in place of the handful you'd otherwise run for SkyBlock. Turn on what you want from its menu with Right Shift, and set each module up right where it is.",
+  ]}
+  steps={{
+    title: "Setting it up",
+    description: "Cryptic is a Fabric mod. If you already play with Fabric, you only need the last step.",
+    steps,
+  }}
+  faq={faq}
+  details={details}
+  credits={credits}
+  creditsNote="Code from these projects stays under their own licences. The Credits page in the mod's Settings lists every project Cryptic learned from."
+  links={links}
+  downloads={downloads}>
+  {
+    latest && (
+      <Fragment slot="caption">
+        {" · "}
+        <a href="#changelog" class="inline-flex items-center gap-1 hover:text-foreground">
+          What's new <ArrowRightIcon className="size-3" />
+        </a>
+      </Fragment>
+    )
+  }
+
+  {
+    notes.length > 0 && (
+      <Card id="changelog" className="scroll-mt-6 gap-0 pb-0">
+        <CardHeader className="border-b pb-4">
+          <CardTitle className="text-base font-semibold">What's new</CardTitle>
+          <CardDescription className="text-sm">
+            The latest releases, straight from GitHub.{" "}
+            <a href={RELEASES_URL} target="_blank" rel="noopener" class="text-foreground underline underline-offset-4">
+              See them all
+            </a>
+          </CardDescription>
+        </CardHeader>
+        <div class="p-4">
+          <ReleaseNotes client:visible releases={notes} />
+        </div>
+      </Card>
+    )
+  }
+
+  <LatestRelease slot="end" />
+</DetailPage>

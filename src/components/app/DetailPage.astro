@@ -1,0 +1,293 @@
+---
+/**
+ * The page every download on the site gets, mods, Discord's and
+ * Minecraft's alike, so they all read the same way: in the main column the
+ * header with the download, then About beside how to set it up (or, when
+ * there are pictures, About beside them and the setup under), anything
+ * more (another way to set it up, what's new), and the questions; down the
+ * side its details, credits, links and whatever the page adds.
+ */
+import App from "../../layouts/App.astro";
+import { ArrowUpRightIcon, DownloadSimpleIcon } from "@/components/ui/icons";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Steps } from "@/components/app/Steps";
+import { BackButton } from "@/components/app/BackButton";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { cn } from "@/lib/utils";
+import { formatCount } from "../../lib/downloads";
+
+type StepList = { title: string; text?: string; html?: string }[];
+
+interface Props {
+  /** What the page's <head> and top bar say. */
+  title: string;
+  metaDescription: string;
+  section: string;
+  top: { title: string; href: string; page: string };
+  /** The list this page belongs to, which Back returns to. */
+  back: string;
+  color: string;
+  icon: string;
+  /** What it is (filled), then what kind of file (outlined). */
+  badges: [string, string];
+  name: string;
+  creator: { name: string; href?: string };
+  description: string;
+  download?: {
+    href: string;
+    /** Shown after "Download", e.g. "v1.2". */
+    version?: string;
+    /** Under the button: what the file is and where it comes from. */
+    caption: string;
+    /** Cryptic's: links and version text LatestRelease refreshes in the browser. */
+    live?: boolean;
+    /** Text on the button, for colours too dark to take black. */
+    ink?: "black" | "white";
+  };
+  about: string[];
+  steps: { title: string; description?: string; steps: StepList };
+  faq: { q: string; a: string }[];
+  details: { label: string; value: string; live?: "version" | "size" }[];
+  credits: { name: string; role: string; href?: string }[];
+  /** A line under the credits, for licences. */
+  creditsNote?: string;
+  links?: { label: string; href: string }[];
+  /**
+   * How many times it's been downloaded (lib/downloads.ts): the build's
+   * count, which DownloadCounts brings up to date in the browser. Left out
+   * where the download's site publishes no count; a null count stays hidden
+   * until the browser gets one.
+   */
+  downloads?: { key: string; count: number | null; counter: string };
+}
+
+const p = Astro.props;
+const card = "gap-0 py-0";
+const cardHeader = "border-b py-4";
+const white = p.download?.ink === "white";
+const preview = Astro.slots.has("preview");
+const downloads = p.downloads;
+const countText = downloads?.count != null ? formatCount(downloads.count) : "";
+---
+
+<App title={p.title} description={p.metaDescription} section={p.section} top={p.top} color={p.color}>
+  <div class="flex flex-col gap-6" style={`--mod: ${p.color}`}>
+    <BackButton href={p.back} />
+
+    <div class="grid items-start gap-6 @4xl/main:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="flex min-w-0 flex-col gap-6">
+        <Card className="relative py-0">
+          <div
+            class="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_120%_at_100%_100%,color-mix(in_oklch,var(--mod)_12%,transparent),transparent)]"
+            aria-hidden="true">
+          </div>
+          <CardContent className="relative flex flex-col gap-6 py-6 @2xl/main:flex-row @2xl/main:items-end @2xl/main:justify-between">
+            <div class="flex min-w-0 gap-5">
+              <ModBadge name={p.icon} className="size-16" />
+              <div class="min-w-0">
+                <div class="flex flex-wrap gap-1.5">
+                  <Badge variant="secondary">{p.badges[0]}</Badge>
+                  <Badge variant="outline">{p.badges[1]}</Badge>
+                </div>
+                <h1 class="mt-3 text-3xl font-semibold tracking-tight">{p.name}</h1>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  by{" "}
+                  {
+                    p.creator.href ? (
+                      <a href={p.creator.href} target="_blank" rel="noopener" class="hover:text-(--mod)">
+                        {p.creator.name}
+                      </a>
+                    ) : (
+                      p.creator.name
+                    )
+                  }
+                  {
+                    downloads && (
+                      <span data-count-wrap hidden={downloads.count == null}>
+                        <span aria-hidden="true" class="mx-1.5">·</span>
+                        <DownloadSimpleIcon className="mr-1 inline size-3 align-[-1px]" />
+                        <span data-count={downloads.key}>{countText}</span> downloads
+                      </span>
+                    )
+                  }
+                </p>
+                <p class="mt-4 max-w-xl text-sm/relaxed">{p.description}</p>
+              </div>
+            </div>
+            {
+              p.download && (
+                <div class="flex shrink-0 flex-col gap-2 @2xl/main:items-end">
+                  <a
+                    href={p.download.href}
+                    download
+                    rel="noopener"
+                    data-latest-download={p.download.live ? "" : undefined}
+                    class={cn(
+                      buttonVariants({ size: "lg" }),
+                      "bg-(--mod) px-4 hover:bg-[color-mix(in_oklch,var(--mod)_80%,white)]",
+                      white ? "text-white" : "text-black"
+                    )}>
+                    <DownloadSimpleIcon weight="bold" />
+                    Download
+                    {/* Its own item, so the button's gap keeps it apart from "Download". */}
+                    {p.download.version && (
+                      <span class="font-normal opacity-70">
+                        {p.download.live ? <>v<span data-latest-version>{p.download.version}</span></> : p.download.version}
+                      </span>
+                    )}
+                  </a>
+                  <span class="text-xs text-muted-foreground">
+                    {p.download.caption}
+                    <slot name="caption" />
+                  </span>
+                </div>
+              )
+            }
+          </CardContent>
+          <slot name="header" />
+        </Card>
+
+        {
+          preview ? (
+            <>
+              {/* Its pictures and About in one frame, side by side on a wide screen; the setup under them. */}
+              <Card className={cn(card, "overflow-hidden")}>
+                <div class="grid @4xl/main:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                  <div class="border-b p-4 @4xl/main:border-r @4xl/main:border-b-0">
+                    <slot name="preview" />
+                  </div>
+                  <div>
+                    <CardHeader className={cn(cardHeader, "pt-4")}>
+                      <CardTitle className="text-base font-semibold">About</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-3 py-4 text-sm/relaxed text-muted-foreground">
+                      {p.about.map((paragraph) => <p>{paragraph}</p>)}
+                    </CardContent>
+                  </div>
+                </div>
+              </Card>
+              <Steps id="install" columns title={p.steps.title} description={p.steps.description} steps={p.steps.steps} />
+            </>
+          ) : (
+            /* About and the setup side by side on a wide screen. */
+            <div class="grid items-stretch gap-6 @5xl/main:grid-cols-2">
+              <Card className={cn(card, "h-full")}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="text-base font-semibold">About</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3 py-4 text-sm/relaxed text-muted-foreground">
+                  {p.about.map((paragraph) => <p>{paragraph}</p>)}
+                </CardContent>
+              </Card>
+              <Steps id="install" className="h-full" title={p.steps.title} description={p.steps.description} steps={p.steps.steps} />
+            </div>
+          )
+        }
+
+        <slot />
+
+        <section id="faq" class="scroll-mt-6">
+          <h2 class="text-base font-semibold">Questions</h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            About {p.name}. More on <a href="/app/support" class="text-foreground underline underline-offset-4">Support</a>.
+          </p>
+          <div class="mt-4">
+            <Faq client:visible items={p.faq} />
+          </div>
+        </section>
+      </div>
+
+      <div class="flex flex-col gap-6">
+        <Card className={card}>
+          <CardHeader className={cardHeader}>
+            <CardTitle className="text-base font-semibold">Details</CardTitle>
+          </CardHeader>
+          <dl class="divide-y text-sm">
+            {
+              p.details.map(({ label, value, live }) => (
+                <div class="flex justify-between gap-4 px-4 py-2.5">
+                  <dt class="text-muted-foreground">{label}</dt>
+                  {live === "version" ? (
+                    <dd class="text-right">
+                      v<span data-latest-version>{value}</span>
+                    </dd>
+                  ) : live === "size" ? (
+                    <dd class="text-right" data-latest-size>
+                      {value}
+                    </dd>
+                  ) : (
+                    <dd class="text-right">{value}</dd>
+                  )}
+                </div>
+              ))
+            }
+            {
+              downloads && (
+                <div data-count-wrap hidden={downloads.count == null} class="flex justify-between gap-4 px-4 py-2.5">
+                  <dt class="text-muted-foreground">Downloads</dt>
+                  <dd class="text-right" title={`Every version, as counted by ${downloads.counter}`}>
+                    <span data-count={downloads.key}>{countText}</span>
+                  </dd>
+                </div>
+              )
+            }
+          </dl>
+        </Card>
+
+        <Card className={card}>
+          <CardHeader className={cardHeader}>
+            <CardTitle className="text-base font-semibold">Credits</CardTitle>
+          </CardHeader>
+          <ul class="divide-y text-sm">
+            {
+              p.credits.map((credit) => (
+                <li class="px-4 py-2.5">
+                  {credit.href ? (
+                    <a href={credit.href} target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium hover:text-(--mod)">
+                      {credit.name}
+                      <ArrowUpRightIcon className="size-3 text-muted-foreground" />
+                    </a>
+                  ) : (
+                    <span class="font-medium">{credit.name}</span>
+                  )}
+                  <span class="block text-xs text-muted-foreground">{credit.role}</span>
+                </li>
+              ))
+            }
+          </ul>
+          {p.creditsNote && <p class="border-t px-4 py-3 text-xs/relaxed text-muted-foreground">{p.creditsNote}</p>}
+        </Card>
+
+        {
+          p.links && (
+            <Card className={card}>
+              <CardHeader className={cardHeader}>
+                <CardTitle className="text-base font-semibold">Links</CardTitle>
+              </CardHeader>
+              <ul class="divide-y text-sm">
+                {p.links.map((link) => (
+                  <li>
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener"
+                      class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/50">
+                      {link.label}
+                      <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )
+        }
+
+        <slot name="side" />
+      </div>
+    </div>
+  </div>
+  <slot name="end" />
+</App>

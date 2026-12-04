@@ -1,0 +1,87 @@
+---
+/**
+ * The noise filter: werman's RNNoise VST plugin, hosted here for Equalizer
+ * APO. It's GPL-3.0, so the page names its author and links its source.
+ * Laid out as every download's page is (DetailPage).
+ */
+import DetailPage from "../../../components/app/DetailPage.astro";
+
+const FILE = "/downloads/librnnoise_vst.dll";
+const SOURCE = "https://github.com/werman/noise-suppression-for-voice";
+const color = "#2dd4bf";
+
+const details = [
+  ["File", "librnnoise_vst.dll"],
+  ["Size", "3.1 MB"],
+  ["Format", "VST2 plugin, 64-bit"],
+  ["Runs in", "Equalizer APO"],
+  ["Licence", "GPL-3.0"],
+].map(([label, value]) => ({ label, value }));
+const credits = [
+  { name: "werman", role: "Creator of the plugin", href: "https://github.com/werman" },
+  { name: "Xiph.Org", role: "RNNoise, the noise suppression it's built on", href: "https://github.com/xiph/rnnoise" },
+];
+const links = [
+  { label: "Original project on GitHub", href: SOURCE },
+  { label: "Latest releases", href: `${SOURCE}/releases` },
+  { label: "GPL-3.0 licence", href: "https://www.gnu.org/licenses/gpl-3.0.html" },
+  { label: "How RNNoise works", href: "https://people.xiph.org/~jm/demo/rnnoise/" },
+];
+const steps = [
+  {
+    title: "Set up Equalizer APO",
+    html: `Install <a href="https://sourceforge.net/projects/equalizerapo/" target="_blank" rel="noopener">Equalizer APO</a> and tick your microphone in its Configurator, so it can process what you record.`,
+  },
+  {
+    title: "Add the plugin",
+    text: "Put librnnoise_vst.dll in C:\\Program Files\\EqualizerAPO\\VSTPlugins.",
+  },
+  {
+    title: "Turn it on",
+    text: "In the Configuration Editor, pick your microphone at the top, then add Plugins → VST Plugin and choose the file.",
+  },
+];
+const questions = [
+  {
+    q: "My voice sounds robotic, or the filter does nothing.",
+    a: "The plugin only works with 48000 Hz audio. In Windows' Sound settings, open your microphone's Properties → Advanced and set it to 48000 Hz.",
+  },
+  {
+    q: "Will it fix a bad microphone?",
+    a: "No. It removes background noise such as fans, traffic and crowds, but it can't improve the voice itself, and with a poor microphone it may mistake parts of your voice for noise.",
+  },
+  {
+    q: "Keyboard clicks still come through.",
+    a: "Loud sounds are silenced while you're not talking, but only turned down while you are.",
+  },
+  {
+    q: "Is there a newer version?",
+    a: "This is an older VST2 build that works in Equalizer APO. werman's GitHub has the latest releases, which also come as VST3, LV2 and more for other programs.",
+  },
+];
+---
+
+<DetailPage
+  title="Noise Filter · modworks.tf"
+  metaDescription="A noise filter for your microphone: werman's RNNoise VST plugin, set up for Equalizer APO on Windows."
+  section="discord"
+  top={{ title: "Discord", href: "/app/discord", page: "Noise Filter" }}
+  back="/app/discord"
+  color={color}
+  icon="mic"
+  badges={["Audio", "VST plugin"]}
+  name="Noise Filter"
+  creator={{ name: "werman", href: "https://github.com/werman" }}
+  description="Takes background noise out of your microphone, from fans and crowds to traffic, so Discord and everything else only hears your voice."
+  download={{ href: FILE, caption: "DLL file from modworks.tf" }}
+  about={[
+    "This is werman's noise-suppression-for-voice, a real-time noise filter built on Xiph's RNNoise. RNNoise is a small neural network trained to tell voice from noise: computer fans, offices, crowds, cars, trains and building work.",
+    "As a VST plugin it runs inside Equalizer APO, which applies it to your microphone for the whole system, so Discord, games and recordings all get the filtered sound without setting anything up in each of them.",
+  ]}
+  steps={{ title: "Setting it up", description: "It runs in Equalizer APO, on your microphone.", steps }}
+  faq={questions}
+  details={details}
+  credits={credits}
+  creditsNote="Shared here unchanged under the GPL-3.0. The source code is on werman's GitHub."
+  links={links}
+/>

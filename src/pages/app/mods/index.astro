@@ -1,0 +1,54 @@
+---
+/**
+ * Modifications, at /app/mods: the featured one as a banner, then every
+ * other TF2 mod and snippet as a card under Modifications and the programs
+ * under Programs, laid out like Cryptic's modules. Each has its own page,
+ * /app/mods/<slug>. The browser tools have their own page.
+ */
+import App from "../../../layouts/App.astro";
+import { ModGrid } from "@/components/app/ModGrid";
+import { FeaturedMod } from "@/components/app/FeaturedMod";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { Slideshow } from "@/components/app/Slideshow";
+import { mods } from "../../../data/tf2";
+import { resolveShot, thumbsOf } from "../../../lib/shots";
+
+const featured = mods.find((mod) => mod.featured);
+const rest = mods.filter((mod) => mod !== featured);
+const modifications = rest.filter((mod) => mod.kind !== "tool");
+const programs = rest.filter((mod) => mod.kind === "tool");
+const thumbs = await thumbsOf(mods);
+const cover = featured && thumbs[featured.slug];
+// A featured mod whose first shot is a slideshow shows it in the banner.
+const first = featured?.shots?.[0];
+const show = first?.type === "slideshow" ? await resolveShot(first) : undefined;
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+---
+
+<App
+  title="Modifications · modworks.tf"
+  description="A hand-picked set of Team Fortress 2 mods and programs: a mod manager, an in-game menu, flat textures, no hats, crosshairs and viewmodels, each downloaded straight from its creator."
+  section="mods"
+  top={{ title: "Mods", href: "/app/mods" }}>
+  {
+    featured && (
+      <FeaturedMod item={featured} image={cover && "image" in cover ? cover.image : undefined}>
+        {show?.type === "slideshow" && <Slideshow slot="preview" client:visible slides={show.slides} alt={show.alt} sizes="24rem" />}
+      </FeaturedMod>
+    )
+  }
+
+  <section class="flex flex-col gap-4">
+    <GridHeading title="Modifications" aside={count(modifications.length, "mod")} />
+    <ModGrid items={modifications} thumbs={thumbs} />
+  </section>
+
+  {
+    programs.length > 0 && (
+      <section class="flex flex-col gap-4">
+        <GridHeading title="Programs" aside={count(programs.length, "program")} />
+        <ModGrid items={programs} thumbs={thumbs} />
+      </section>
+    )
+  }
+</App>

@@ -1,0 +1,12 @@
+---
+import ModDetail from "@/components/app/ModDetail.astro";
+import { mods, type Tf2Mod } from "../../../data/tf2";
+
+export function getStaticPaths() {
+  return mods.map((item) => ({ params: { slug: item.slug }, props: { item } }));
+}
+
+const { item } = Astro.props as { item: Tf2Mod };
+---
+
+<ModDetail item={item} />

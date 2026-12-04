@@ -1,45 +1,26 @@
 ---
-import Base from "../layouts/Base.astro";
-import Icon from "../components/Icon.astro";
+/**
+ * Not found: straight on to the Overview, which names the address that
+ * wasn't found (?from=) and tidies it away. Cloudflare Pages still answers
+ * with a 404 status, so search engines drop the address.
+ */
+const to = "/app";
 ---
 
-<Base game="home" title="Not found · modworks.tf">
-  <section class="lost">
-    <div class="container">
-      <span class="eyebrow">404</span>
-      <h1>This page doesn't exist.</h1>
-      <p>It may have moved. Everything else is one click away.</p>
-      <div class="lost-actions">
-        <a class="btn btn-ghost" href="/tf2"><Icon name="target" />TF2 mods</a>
-        <a class="btn btn-ghost" href="/cryptic"><Icon name="cube" />Cryptic</a>
-        <a class="btn btn-ghost" href="/discord"><Icon name="chat" />Discord mods</a>
-      </div>
-    </div>
-  </section>
-</Base>
-
-<style>
-  .lost {
-    position: relative;
-    z-index: 1;
-    padding: 120px 0;
-    text-align: center;
-  }
-
-  .lost h1 {
-    font-size: clamp(36px, 5vw, 56px);
-    margin-top: 14px;
-  }
-
-  .lost p {
-    margin-top: 14px;
-    color: var(--muted);
-  }
-
-  .lost-actions {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 28px;
-  }
-</style>
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <title>Not found · modworks.tf</title>
+    <script is:inline define:vars={{ to }}>
+      location.replace(`${to}?from=${encodeURIComponent(location.pathname)}`);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${to}`} /></noscript>
+  </head>
+  <body style="background:#0a0a0a;color:#a1a1aa;font-family:system-ui,sans-serif">
+    <p style="padding:2rem">This page doesn't exist. <a href={to} style="color:#fafafa">Go to the overview</a>.</p>
+  </body>
+</html>

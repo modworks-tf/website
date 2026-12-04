@@ -1,0 +1,284 @@
+---
+/**
+ * Overview: the whole site at a glance, first in the sidebar. A row of
+ * figures (downloads, mods, tools, contributors), the mods ranked by
+ * downloads beside Cryptic's latest release and the featured mod, then the
+ * tools. It's /app, where Launch on the landing page and the logo lead.
+ * The 404 page sends people here, with the address they asked for, which
+ * the note at the top names. /app was once the old site's TF2 page with
+ * tabs, so its old links (#Mods, #Other, #Contact, #faq) are still followed;
+ * see the script at the end.
+ */
+import App from "../../layouts/App.astro";
+import { ArrowRightIcon } from "@/components/ui/icons";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { GridHeading, ModuleCard, ModuleGrid } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { mods, pageOf, versionLabel, sourceOf } from "../../data/tf2";
+import { tools } from "../../data/tools";
+import { CRYPTIC_COLOR } from "../../data/cryptic";
+import { getReleases, formatDate, REPO } from "../../lib/releases";
+import { countKeyFor, repoKey, formatCount } from "../../lib/downloads";
+import { getCount } from "../../lib/download-counts";
+import { cn } from "@/lib/utils";
+
+// Every mod with a file to download: counted where its site publishes a count.
+const downloadable = await Promise.all(
+  mods
+    .filter((mod) => mod.href)
+    .map(async (mod) => {
+      const key = countKeyFor(mod);
+      return { mod, key, count: await getCount(key) };
+    })
+);
+const counted = downloadable.filter((entry) => entry.key).sort((a, b) => (b.count ?? -1) - (a.count ?? -1));
+const uncounted = downloadable.filter((entry) => !entry.key);
+const max = Math.max(1, ...counted.map((entry) => entry.count ?? 0));
+
+const crypticKey = repoKey(REPO);
+const [crypticCount, [latest]] = await Promise.all([getCount(crypticKey), getReleases(1)]);
+
+// The total only if every part answered; the browser fills it in otherwise.
+const keys = [...counted.map((entry) => entry.key!), crypticKey];
+const parts = [...counted.map((entry) => entry.count), crypticCount];
+const total = parts.every((part) => part !== null) ? parts.reduce((a, b) => a! + b!, 0)! : null;
+
+const kinds = (["mod", "tool", "snippet"] as const)
+  .map((kind) => {
+    const n = mods.filter((mod) => mod.kind === kind).length;
+    const word = kind === "tool" ? "program" : kind;
+    return n ? `${n} ${word}${n === 1 ? "" : "s"}` : "";
+  })
+  .filter(Boolean)
+  .join(" · ");
+
+// Everyone credited on a mod, each once however many they're on.
+const people = new Set(mods.flatMap((mod) => mod.credits.map((credit) => credit.name.toLowerCase())));
+
+const featured = mods.find((mod) => mod.featured);
+
+const stats = [
+  {
+    label: "Downloads",
+    value: total !== null ? formatCount(total) : "",
+    total: keys.join(" "),
+    note: "All time, as GitHub and GameBanana count them",
+  },
+  { label: "Modifications", value: String(mods.length), note: kinds, href: "/app/mods" },
+  { label: "Tools", value: String(tools.length), note: "Run right here in your browser", href: "/app/tools" },
+  { label: "Contributors", value: String(people.size), note: "Credited across every mod" },
+];
+
+const card = "gap-0 py-0";
+const cardHeader = "border-b py-4";
+---
+
+<App
+  title="Overview · modworks.tf"
+  description="modworks.tf at a glance: how often each Team Fortress 2 mod has been downloaded, the newest Cryptic release, and the tools that run in your browser."
+  section="overview"
+  top={{ title: "Overview", href: "/app" }}>
+  <!-- From the 404 page: which address wasn't found. Filled in by the script below. -->
+  <p data-missing hidden class="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+    There's nothing at <code data-missing-path class="font-mono text-foreground"></code>, so here's the overview instead.
+  </p>
+
+  <ul class="grid grid-cols-1 gap-3.5 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+    {
+      stats.map((stat) => {
+        const Tag = stat.href ? "a" : "div";
+        return (
+          <li>
+            <Tag
+              href={stat.href}
+              class={cn(
+                "flex h-full flex-col rounded-lg bg-card px-4 py-4 ring-1 ring-border",
+                stat.href && "transition-colors duration-200 hover:bg-[#222227]"
+              )}>
+              <span class="flex items-center justify-between text-xs text-muted-foreground">
+                {stat.label}
+                {stat.href && <ArrowRightIcon className="size-3" />}
+              </span>
+              {stat.total !== undefined ? (
+                <span class="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
+                  <span data-count-total={stat.total}>{stat.value || "—"}</span>
+                </span>
+              ) : (
+                <span class="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{stat.value}</span>
+              )}
+              <span class="mt-1 text-xs text-muted-foreground">{stat.note}</span>
+            </Tag>
+          </li>
+        );
+      })
+    }
+  </ul>
+
+  <div class="grid items-start gap-6 @4xl/main:grid-cols-[minmax(0,1fr)_20rem]">
+    <Card className={card}>
+      <CardHeader className={cardHeader}>
+        <CardTitle className="text-base font-semibold">Most downloaded</CardTitle>
+        <CardDescription>Every version of each, all time</CardDescription>
+      </CardHeader>
+      <ol class="divide-y" data-count-bars>
+        {
+          counted.map(({ mod, key, count }) => (
+            <li style={`--mod: ${mod.color}`}>
+              <a href={pageOf(mod)} class="group/row flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50">
+                <ModBadge name={mod.icon} className="size-8" />
+                <span class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span class="flex items-baseline justify-between gap-3">
+                    <span class="truncate font-medium">{mod.name}</span>
+                    <span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      <span data-count={key} class="font-medium text-foreground">
+                        {count !== null ? formatCount(count) : "—"}
+                      </span>
+                    </span>
+                  </span>
+                  {/* A thin bar, its share of the most downloaded; it takes the mod's colour under the pointer. */}
+                  <span class="block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <span
+                      data-count-bar={key}
+                      class="block h-full min-w-[3px] rounded-full bg-foreground/60 transition-[width,background-color] duration-500 ease-out group-hover/row:bg-(--mod)"
+                      style={`width: ${((count ?? 0) / max) * 100}%`}
+                    />
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+        {
+          uncounted.map(({ mod }) => (
+            <li style={`--mod: ${mod.color}`}>
+              <a href={pageOf(mod)} class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50">
+                <ModBadge name={mod.icon} className="size-8" />
+                <span class="min-w-0 flex-1 truncate font-medium">{mod.name}</span>
+                <span class="shrink-0 text-xs text-muted-foreground">Not counted</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      {
+        uncounted.length > 0 && (
+          <p class="border-t px-4 py-3 text-xs/relaxed text-muted-foreground">
+            {uncounted.map(({ mod }) => `${mod.name} downloads from ${sourceOf(mod.href!)}`).join(", ")}, which doesn't publish a
+            count.
+          </p>
+        )
+      }
+    </Card>
+
+    <div class="flex flex-col gap-6">
+      <Card className={card} style={{ "--mod": CRYPTIC_COLOR }}>
+        <CardHeader className={cardHeader}>
+          <CardTitle className="text-base font-semibold">Cryptic</CardTitle>
+          <CardDescription>The latest release for Hypixel SkyBlock</CardDescription>
+        </CardHeader>
+        <dl class="divide-y text-sm">
+          <div class="flex justify-between gap-4 px-4 py-2.5">
+            <dt class="text-muted-foreground">Version</dt>
+            <dd>{latest ? `v${latest.version}` : "See GitHub"}</dd>
+          </div>
+          {
+            latest && (
+              <div class="flex justify-between gap-4 px-4 py-2.5">
+                <dt class="text-muted-foreground">Released</dt>
+                <dd>{formatDate(latest.date)}</dd>
+              </div>
+            )
+          }
+          <div class="flex justify-between gap-4 px-4 py-2.5">
+            <dt class="text-muted-foreground">Minecraft</dt>
+            <dd>{latest?.minecraft ?? "26.2"}</dd>
+          </div>
+          <div data-count-wrap hidden={crypticCount === null} class="flex justify-between gap-4 px-4 py-2.5">
+            <dt class="text-muted-foreground">Downloads</dt>
+            <dd class="tabular-nums"><span data-count={crypticKey}>{crypticCount !== null ? formatCount(crypticCount) : ""}</span></dd>
+          </div>
+        </dl>
+        <div class="border-t p-4">
+          <a
+            href="/app/minecraft/cryptic"
+            class={cn(buttonVariants({ size: "lg" }), "w-full bg-(--mod) text-white hover:bg-[color-mix(in_oklch,var(--mod)_80%,white)]")}>
+            Open Cryptic <ArrowRightIcon />
+          </a>
+        </div>
+      </Card>
+
+      {
+        featured && (
+          <Card className={card} style={{ "--mod": featured.color }}>
+            <CardHeader className={cardHeader}>
+              <CardTitle className="text-base font-semibold">Featured</CardTitle>
+              <CardDescription>At the top of Modifications</CardDescription>
+            </CardHeader>
+            <a href={pageOf(featured)} class="group/featured flex flex-col gap-3 p-4 hover:bg-muted/50">
+              <span class="flex items-center gap-3">
+                <ModBadge name={featured.icon} className="size-10" />
+                <span class="min-w-0">
+                  <span class="block font-medium group-hover/featured:text-(--mod)">{featured.name}</span>
+                  <span class="block text-xs text-muted-foreground">
+                    {versionLabel(featured.version)} · by {featured.creator}
+                  </span>
+                </span>
+              </span>
+              <span class="text-sm/relaxed text-muted-foreground">{featured.description}</span>
+              {featured.highlights && (
+                <span class="flex flex-wrap gap-1.5">
+                  {featured.highlights.slice(0, 4).map((highlight) => (
+                    <Badge variant="outline">{highlight}</Badge>
+                  ))}
+                </span>
+              )}
+            </a>
+          </Card>
+        )
+      }
+    </div>
+  </div>
+
+  <section class="flex flex-col gap-4">
+    <GridHeading title="Tools" aside="In your browser, nothing to install" />
+    <ModuleGrid>
+      {
+        tools.map((tool) => (
+          <li>
+            <ModuleCard href={tool.href} title={tool.name} description={tool.description} color={tool.color} icon={tool.icon} />
+          </li>
+        ))
+      }
+    </ModuleGrid>
+  </section>
+</App>
+
+<script>
+  // Old links to the old site's TF2 page: #Mods is Modifications now,
+  // #Contact has its own page, #Other held the Discord tools, and #faq moved
+  // to Support.
+  function followOldLinks() {
+    if (location.pathname.replace(/\/$/, "") !== "/app") return;
+    const to = { "#mods": "/app/mods", "#contact": "/app/contact", "#other": "/app/discord", "#faq": "/app/support" }[
+      location.hash.toLowerCase()
+    ];
+    if (to) location.replace(to);
+  }
+  document.addEventListener("astro:page-load", followOldLinks);
+
+  // From the 404 page: name the address that wasn't found, then tidy the
+  // address bar back to /app.
+  function showMissing() {
+    const note = document.querySelector<HTMLElement>("[data-missing]");
+    if (!note) return;
+    const params = new URLSearchParams(location.search);
+    const from = params.get("from");
+    if (!from) return;
+    note.querySelector("[data-missing-path]")!.textContent = from;
+    note.hidden = false;
+    history.replaceState(history.state, "", location.pathname + location.hash);
+  }
+  document.addEventListener("astro:page-load", showMissing);
+</script>

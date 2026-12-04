@@ -1,11 +1,7 @@
-/** The Cryptic page's stats and FAQ. */
+/** The Cryptic page's colour and FAQ. */
 
-export const highlights = [
-  { value: "100+", label: "modules in one mod" },
-  { value: "26.2", label: "Minecraft, on Fabric" },
-  { value: "Vulkan", label: "or OpenGL, whichever you play on" },
-  { value: "Auto", label: "updates for your Minecraft version" },
-];
+/** Cryptic's own colour on the site. */
+export const CRYPTIC_COLOR = "#36865b";
 
 export const faq = [
   {

@@ -1,0 +1,240 @@
+---
+/**
+ * The dashboard at /app: the sidebar on the left, and an inset panel with
+ * the top bar, the page, and the footer. Laid out after shadcn's dashboard
+ * example.
+ */
+import "../styles/global.css";
+import CommonHead from "../components/CommonHead.astro";
+import { AppSidebar, type AppSection } from "@/components/app/AppSidebar";
+import { TopBar } from "@/components/app/TopBar";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import DownloadCounts from "../components/DownloadCounts.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  section?: AppSection;
+  /** The top bar: the section, its list, and the page in it ("Overview" on the list itself). */
+  top: { title: string; href: string; page?: string };
+  /** The colour of the mod, tool or download the page is about: selected text takes it. Left out, it's white. */
+  color?: string;
+}
+
+const { title, description, image, section, top, color } = Astro.props;
+---
+
+<!doctype html>
+<!-- Pages change in place: the sidebar and the top bar stay still, and only
+     the content panel fades across (global.css). data-section lights the
+     sidebar's entry once the kept sidebar meets the new page. -->
+<html lang="en" class="dark" transition:animate="none" data-section={section} style={color ? `--select: ${color}` : undefined}>
+  <head>
+    <CommonHead title={title} description={description} image={image} />
+  </head>
+  <!-- The page itself never scrolls: the content under the top bar does, so
+       its scrollbar starts below the bar and the panel runs to the bottom and
+       right edges. -->
+  <body class="h-dvh overflow-hidden bg-sidebar">
+    <!-- Kept across page changes, so the chosen entry can fade from the old
+         tab to the new one instead of the whole sidebar being replaced. -->
+    <div transition:persist="app-sidebar">
+      <AppSidebar section={section} />
+    </div>
+    <div data-sidebar-overlay class="app-overlay fixed inset-0 z-40 bg-black/60 md:hidden" aria-hidden="true"></div>
+
+    <div class="app-main flex h-dvh flex-col">
+      <div class="flex min-h-0 flex-1 flex-col border-border bg-background md:border-l">
+        <TopBar title={top.title} titleHref={top.href} page={top.page} />
+        <div id="app-scroll" class="app-content app-scroll min-h-0 flex-1 overflow-y-auto">
+          <div class="relative isolate flex min-h-full flex-col">
+            <!-- Depth behind the page: a faint white light from the top, over
+                 a dot grid that fades out as it goes down. -->
+            <div class="app-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem]" aria-hidden="true"></div>
+            <main class="@container/main flex flex-1 flex-col gap-6 p-4 sm:p-6">
+              <slot />
+            </main>
+            <SiteFooter />
+          </div>
+        </div>
+      </div>
+    </div>
+    <DownloadCounts />
+  </body>
+</html>
+
+<script>
+  // The phone's sidebar button slides the sidebar in over the page; a tap
+  // outside it or Escape closes it. Set up once, on the document, so it
+  // carries on across page changes, which close it by replacing <html>'s
+  // attributes.
+  const html = document.documentElement;
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    if (target?.closest("[data-sidebar-toggle]")) {
+      if (html.dataset.sidebarMobile === "open") delete html.dataset.sidebarMobile;
+      else html.dataset.sidebarMobile = "open";
+    } else if (target?.closest("[data-sidebar-overlay]")) delete html.dataset.sidebarMobile;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") delete html.dataset.sidebarMobile;
+  });
+
+  // The sidebar is kept across page changes, so its chosen entry is moved
+  // here from the new page's data-section, and the one highlight behind the
+  // entries slides from the old entry to the new one. On the first load it
+  // just appears where it belongs; on a page with no entry (Contact) it
+  // fades away where it was.
+  // A CSS transition won't start on the sidebar as it's moved into the new
+  // page, so the slide is played here, from where it last was.
+  let highlightAt: number | null = null;
+  function placeHighlight(animate: boolean) {
+    const highlight = document.querySelector<HTMLElement>("#app-sidebar [data-nav-highlight]");
+    if (!highlight) return;
+    const current = document.querySelector<HTMLElement>("#app-sidebar [data-nav][aria-current=page]");
+    highlight.style.transition = "opacity 0.2s ease-out";
+    highlight.style.opacity = current ? "1" : "0";
+    if (!current) return;
+    const from = highlightAt;
+    const to = current.offsetTop;
+    highlightAt = to;
+    highlight.style.transform = `translateY(${to}px)`;
+    if (!animate || from === null || from === to) return;
+    // With less motion asked for (Windows asks whenever its animation
+    // effects are off), it fades in at the new entry instead, as the page
+    // fades do (global.css).
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      highlight.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+      return;
+    }
+    highlight.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }], {
+      duration: 350,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+  }
+  document.addEventListener("astro:after-swap", () => {
+    const section = html.dataset.section;
+    for (const link of document.querySelectorAll<HTMLElement>("#app-sidebar [data-nav]")) {
+      if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    placeHighlight(true);
+  });
+  placeHighlight(false);
+
+  // The search box (TopBar): Ctrl K, Cmd K or / opens it, typing narrows the
+  // list, the arrows move the highlight and Enter opens it. The dialog is
+  // drawn into every page, so this looks it up each time.
+  const search = () => document.getElementById("app-search") as HTMLDialogElement | null;
+  const visibleResults = (dialog: HTMLDialogElement) =>
+    [...dialog.querySelectorAll<HTMLElement>("[data-search-item]")].filter((el) => !el.hidden);
+  function highlight(dialog: HTMLDialogElement, target: HTMLElement | undefined) {
+    const input = dialog.querySelector<HTMLInputElement>("[data-search-input]")!;
+    for (const el of dialog.querySelectorAll("[data-search-item][aria-selected=true]")) el.setAttribute("aria-selected", "false");
+    if (target) {
+      target.setAttribute("aria-selected", "true");
+      target.scrollIntoView({ block: "nearest" });
+      input.setAttribute("aria-activedescendant", target.id);
+    } else input.removeAttribute("aria-activedescendant");
+  }
+  function filter(dialog: HTMLDialogElement) {
+    const query = dialog.querySelector<HTMLInputElement>("[data-search-input]")!.value.trim().toLowerCase();
+    const words = query.split(/\s+/).filter(Boolean);
+    for (const el of dialog.querySelectorAll<HTMLElement>("[data-search-item]")) {
+      const text = el.dataset.searchItem ?? "";
+      el.hidden = !words.every((word) => text.includes(word));
+    }
+    for (const group of dialog.querySelectorAll<HTMLElement>("[data-search-group]")) {
+      group.hidden = !group.querySelector("[data-search-item]:not([hidden])");
+    }
+    const results = visibleResults(dialog);
+    const empty = dialog.querySelector<HTMLElement>("[data-search-empty]")!;
+    empty.hidden = results.length > 0;
+    dialog.querySelector("[data-search-query]")!.textContent = query;
+    // A name that starts with what was typed beats a match further in.
+    highlight(dialog, results.find((el) => el.dataset.searchTitle?.startsWith(query)) ?? results[0]);
+  }
+  function openSearch() {
+    const dialog = search();
+    if (!dialog || dialog.open) return;
+    const input = dialog.querySelector<HTMLInputElement>("[data-search-input]")!;
+    input.value = "";
+    filter(dialog);
+    dialog.showModal();
+    input.focus();
+  }
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    if (target?.closest("[data-search-open]")) openSearch();
+    // A click on the backdrop lands on the dialog itself.
+    else if (target instanceof HTMLDialogElement && target.id === "app-search") target.close();
+    else if (target?.closest("#app-search [data-search-item]")) search()?.close();
+  });
+  document.addEventListener("keydown", (event) => {
+    const dialog = search();
+    if (!dialog) return;
+    const typing = (event.target as Element | null)?.closest("input, textarea, select, [contenteditable]");
+    if ((event.key === "k" && (event.ctrlKey || event.metaKey)) || (event.key === "/" && !typing && !dialog.open)) {
+      event.preventDefault();
+      if (dialog.open) dialog.close();
+      else openSearch();
+      return;
+    }
+    if (!dialog.open) return;
+    const results = visibleResults(dialog);
+    const current = results.findIndex((el) => el.getAttribute("aria-selected") === "true");
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      highlight(dialog, results[(current + step + results.length) % results.length]);
+    } else if (event.key === "Enter" && results[current]) {
+      event.preventDefault();
+      results[current].click();
+    }
+  });
+  document.addEventListener("input", (event) => {
+    const dialog = search();
+    if (dialog && (event.target as Element).matches("[data-search-input]")) filter(dialog);
+  });
+  document.addEventListener("pointermove", (event) => {
+    const item = (event.target as Element | null)?.closest<HTMLElement>("#app-search [data-search-item]");
+    const dialog = search();
+    if (item && dialog && item.getAttribute("aria-selected") !== "true") highlight(dialog, item);
+  });
+  // Ctrl K on Windows and Linux, ⌘K on a Mac.
+  document.addEventListener("astro:page-load", () => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+      for (const kbd of document.querySelectorAll("[data-search-shortcut]")) kbd.textContent = "⌘K";
+    }
+  });
+
+  // The router only restores the window's scroll, and the content scrolls
+  // instead, so Back and Forward put the content's position back here.
+  const scroller = () => document.getElementById("app-scroll");
+  const scrollKey = () => `modworks:scroll:${history.state?.index ?? 0}`;
+  let traversing = false;
+  // Saved as it scrolls: by the time a Back starts, history already points
+  // at the page being left for.
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      const el = event.target as Element;
+      if (el.id !== "app-scroll") return;
+      try {
+        sessionStorage.setItem(scrollKey(), String(el.scrollTop));
+      } catch {}
+    },
+    { capture: true, passive: true }
+  );
+  document.addEventListener("astro:before-swap", (event) => {
+    traversing = event.navigationType === "traverse";
+  });
+  document.addEventListener("astro:after-swap", () => {
+    const el = scroller();
+    if (!traversing || !el) return;
+    try {
+      el.scrollTo({ top: Number(sessionStorage.getItem(scrollKey()) ?? 0), behavior: "instant" });
+    } catch {}
+  });
+</script>

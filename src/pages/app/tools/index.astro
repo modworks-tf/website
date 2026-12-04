@@ -1,0 +1,25 @@
+---
+/** Tools: things that run right here on the site, as module cards. */
+import App from "../../../layouts/App.astro";
+import { GridHeading, ModuleCard, ModuleGrid } from "@/components/app/ModuleCard";
+import { tools } from "../../../data/tools";
+---
+
+<App
+  title="Tools · modworks.tf"
+  description="TF2 tools that run in your browser: a Crosshair Maker for your own crosshairs, a Viewmodel Editor for moving your viewmodels, No Hands for hiding your hands and a Scope Remover for your HUD."
+  section="tools"
+  top={{ title: "Tools", href: "/app/tools" }}>
+  <section class="flex flex-col gap-4">
+    <GridHeading title="Tools" />
+    <ModuleGrid>
+      {
+        tools.map((tool) => (
+          <li>
+            <ModuleCard href={tool.href} title={tool.name} description={tool.description} color={tool.color} icon={tool.icon} />
+          </li>
+        ))
+      }
+    </ModuleGrid>
+  </section>
+</App>

@@ -1,0 +1,13 @@
+---
+/** The programs moved to Modifications; old links to them follow. */
+import Redirect from "../../../components/Redirect.astro";
+import { all, pageOf, type Tf2Mod } from "../../../data/tf2";
+
+export function getStaticPaths() {
+  return all.filter((item) => item.kind === "tool").map((item) => ({ params: { slug: item.slug }, props: { item } }));
+}
+
+const { item } = Astro.props as { item: Tf2Mod };
+---
+
+<Redirect to={pageOf(item)} />

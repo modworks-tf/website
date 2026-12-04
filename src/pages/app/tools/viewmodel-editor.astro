@@ -1,0 +1,73 @@
+---
+/** The Viewmodel Editor: move and turn TF2 viewmodels per weapon and download them as a .vpk. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { ViewmodelEditor } from "@/components/tools/ViewmodelEditor";
+import { VIEWMODEL_EDITOR } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "Is anything uploaded?",
+    a: "No. The editor reads your TF2 files where they are, in this browser, and the .vpk is made here too. Your settings are kept in this browser for next time.",
+  },
+  {
+    q: "Why do some weapons move together?",
+    a: "A viewmodel's place is part of its animations, and some weapons play the same ones: every stock and reskinned rocket launcher shares the Rocket Launcher's, for one. The editor groups weapons the way the game picks their animations, so a group is everything that has to move together.",
+  },
+  {
+    q: "How do I install it?",
+    a: "Put modworks_viewmodels.vpk in tf/custom and restart TF2. To undo it, delete the file.",
+  },
+  {
+    q: "Does it work on every server?",
+    a: "Servers with sv_pure turned on can refuse custom models, and there your viewmodels sit where the game puts them. Everywhere else they're where you put them.",
+  },
+  {
+    q: "It conflicts with another animation mod.",
+    a: "Both replace a class's _animations.mdl, and TF2 only loads one. Remove the other mod for the classes you've moved here.",
+  },
+  {
+    q: "TF2 updated and my viewmodels look off.",
+    a: "If an update changes the animations, open the editor again and generate a new file: your settings are still here, and it reads the updated game.",
+  },
+  {
+    q: "What do Minimal and Flipped do?",
+    a: "They preview tf_use_min_viewmodels and cl_flipviewmodels, two of the game's own settings. They aren't part of the file; set them in game to match. Minimal adds each weapon's own offset on top of yours.",
+  },
+  {
+    q: "Why does the preview look low-resolution?",
+    a: "The preview uses WebGL 2, which draws on your graphics card. When the browser can't use it, the editor draws on your processor instead, at a lower resolution and with plainer lighting, and says so under the preview. Positions are exactly the same either way. To get the full preview, turn on hardware acceleration (in Chrome and Edge: Settings, System, \"Use graphics acceleration when available\"; in Firefox: Settings, General, Performance), restart the browser, and update your graphics drivers. If it still won't, try another browser: current Chrome, Edge, Firefox and Safari all support WebGL 2.",
+  },
+];
+---
+
+<App
+  title="Viewmodel Editor · modworks.tf"
+  description="Move and turn your TF2 viewmodels for every weapon, previewed as the game draws them, and download them as a .vpk for tf/custom."
+  section="tools"
+  color={VIEWMODEL_EDITOR.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Viewmodel Editor" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${VIEWMODEL_EDITOR.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={VIEWMODEL_EDITOR.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{VIEWMODEL_EDITOR.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Move and turn your viewmodels for all of a class's weapons or just some, previewed as the game draws them, then
+          download a .vpk for tf/custom.
+        </p>
+      </div>
+    </div>
+
+    <ViewmodelEditor client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>

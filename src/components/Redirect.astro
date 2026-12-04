@@ -1,0 +1,31 @@
+---
+/**
+ * A page that has moved: sends the visitor on, keeping the part after # so a
+ * link to a section still lands on it. `hashes` sends particular old
+ * sections somewhere else entirely (matched in lower case).
+ */
+interface Props {
+  to: string;
+  hashes?: Record<string, string>;
+}
+const { to, hashes = {} } = Astro.props;
+const canonical = new URL(to, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+    <title>Moved · modworks.tf</title>
+    <script is:inline define:vars={{ to, hashes }}>
+      const hash = location.hash.toLowerCase();
+      location.replace(hashes[hash] ?? to + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${to}`} /></noscript>
+  </head>
+  <body>
+    <p>This page has moved to <a href={to}>{canonical.href}</a>.</p>
+  </body>
+</html>

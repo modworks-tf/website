@@ -1,0 +1,97 @@
+---
+/** The Scope Remover: hide the sniper scope in whichever HUD the player uses. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { ScopeRemover } from "@/components/tools/ScopeRemover";
+import { SCOPE_REMOVER } from "../../../data/tools";
+import { Gallery } from "@/components/app/Gallery";
+import { resolveShot } from "../../../lib/shots";
+
+const preview = await resolveShot({
+  type: "compare",
+  title: "Before and after",
+  caption: "Zoomed in with the Sniper Rifle: the scope's black ring, then the same view without it.",
+  alt: "A zoomed-in Sniper Rifle view with the black scope ring, then the same view with nothing around it",
+  before: "tools/scope-remover/before.webp",
+  after: "tools/scope-remover/after.webp",
+});
+
+const questions = [
+  {
+    q: "Is anything uploaded?",
+    a: "No. The page reads your HUD where it is, in this browser, and makes the zip here too.",
+  },
+  {
+    q: "Does it work on casual servers?",
+    a: "Yes. It changes your HUD's layout, which every server allows. Scope mods that swap the scope's textures don't work in casual, because casual servers only allow the game's own textures.",
+  },
+  {
+    q: "What does it change?",
+    a: "One element in your HUD's scripts/hudlayout.res: HudScope, the part of the HUD that draws the sniper scope, is set to hidden. Everything else in the file stays exactly as it was. The charge meter is a separate element and stays.",
+  },
+  {
+    q: "Which HUD does it change?",
+    a: "The one you pick; the one marked In use is the one TF2 shows. TF2 reads tf/custom in alphabetical order and takes hudlayout.res from the first folder or .vpk that has one.",
+  },
+  {
+    q: "How do I get the scope back?",
+    a: "For a HUD folder, delete scripts/hudlayout.res in it and rename hudlayout_backup.res, which the download puts beside it, to hudlayout.res. Then type hud_reloadscheme in the console. Reinstalling the HUD works too. For a .vpk HUD or the game's own, delete the !noscope folder in tf/custom.",
+  },
+  {
+    q: "My HUD updated and the scope is back.",
+    a: "Updating a HUD replaces its hudlayout.res. Run the Scope Remover again on the new version.",
+  },
+  {
+    q: "How do I aim without the scope?",
+    a: 'With your crosshair. In the Crosshair Maker, download "All weapons": its scripts set the crosshair drawn while zoomed in too.',
+  },
+];
+---
+
+<App
+  title="Scope Remover · modworks.tf"
+  description="Remove the TF2 sniper scope from the HUD you use, casual servers included: it reads your tf folder and makes the file to drop in."
+  section="tools"
+  color={SCOPE_REMOVER.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Scope Remover" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${SCOPE_REMOVER.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={SCOPE_REMOVER.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{SCOPE_REMOVER.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Finds the HUD you play with, yours or the game's own, and makes a zip to drop on your tf folder that hides its
+          sniper scope. Works on casual servers.
+        </p>
+      </div>
+    </div>
+
+    <ScopeRemover client:load />
+
+    {/* The slider and what it shows in one frame, side by side on a wide screen. */}
+    <section aria-label="Before and after" class="overflow-hidden rounded-xl bg-card ring-1 ring-border">
+      <div class="grid @4xl/main:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div class="border-b p-4 @4xl/main:border-r @4xl/main:border-b-0">
+          <Gallery client:visible shots={[{ ...preview, caption: undefined }]} label="Before and after" />
+        </div>
+        <div class="flex flex-col gap-3 p-6 text-sm/relaxed text-muted-foreground">
+          <h2 class="text-base font-semibold text-foreground">Before and after</h2>
+          <p>{preview.caption}</p>
+          <p>
+            Only the scope's overlay goes. The zoom, your charge meter and the rest of your HUD stay as they were, and
+            your crosshair is what you aim with.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>
