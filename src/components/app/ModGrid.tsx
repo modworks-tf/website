@@ -27,7 +27,8 @@ export function ModGrid({ items, thumbs = {} }: { items: Tf2Mod[]; thumbs?: Reco
                 by <span className="text-foreground/80">{item.creator}</span> · {item.category}
               </>
             }
-            action={item.href ? { href: item.href, label: "Download" } : undefined}
+            // One with a choice of files has no single one to fetch from here: its card opens its page.
+            action={item.href && !item.choice ? { href: item.href, label: "Download" } : undefined}
           />
         </li>
       ))}

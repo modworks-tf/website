@@ -12,7 +12,7 @@ import { Steps } from "@/components/app/Steps";
 import { ModBadge } from "@/components/app/ModIcon";
 import { Snippet } from "@/components/app/Snippet";
 import { Gallery } from "@/components/app/Gallery";
-import { resolveShot } from "../../lib/shots";
+import { picture, resolveShot } from "../../lib/shots";
 import { countKeyFor, counterOf } from "../../lib/downloads";
 import { getCount } from "../../lib/download-counts";
 import {
@@ -65,6 +65,13 @@ const removal = item.removal
     : { q: "How do I remove it?", a: "Delete the files it installed from tf/custom, then the program's own folder." };
 const questions = [...(item.faq ?? []), removal];
 const shots = await Promise.all((item.shots ?? []).map(resolveShot));
+// One preview per option of a download with choices; a placeholder until it has a picture.
+const choices = await Promise.all(
+  (item.choice?.options ?? []).map(async (option) => ({
+    name: option.name,
+    image: option.preview ? await picture(option.preview) : null,
+  }))
+);
 const countKey = countKeyFor(item);
 const downloads = countKey ? { key: countKey, count: await getCount(countKey), counter: counterOf(countKey) } : undefined;
 const card = "gap-0 py-0";
@@ -83,7 +90,9 @@ const cardHeader = "border-b py-4";
   name={item.name}
   creator={{ name: item.creator }}
   description={item.description}
-  download={item.href ? { href: item.href, version: versionLabel(item.version), caption: `${file} from ${sourceOf(item.href)}` } : undefined}
+  download={item.href
+    ? { href: item.href, version: versionLabel(item.version), caption: `${file} from ${sourceOf(item.href)}`, choices: item.choice }
+    : undefined}
   about={item.about}
   steps={{
     title: isSnippet ? "Setting it up" : isMod ? "Installing it" : "Using it",
@@ -111,10 +120,38 @@ const cardHeader = "border-b py-4";
   }
 
   {
-    shots.length > 0 && (
+    choices.length > 0 ? (
       <div slot="preview">
-        <Gallery client:visible shots={shots} />
+        {choices.map((choice, i) => (
+          <figure data-choice-preview={i} hidden={i > 0}>
+            {choice.image ? (
+              <img
+                src={choice.image.src}
+                srcset={choice.image.srcset}
+                sizes="(min-width: 1280px) 640px, 100vw"
+                width={choice.image.width}
+                height={choice.image.height}
+                alt={`${item.name}: ${choice.name}`}
+                class="block h-auto w-full rounded-lg"
+              />
+            ) : (
+              <div class="grid aspect-video place-items-center rounded-lg border border-dashed bg-muted/40 p-6 text-center">
+                <div>
+                  <p class="text-sm font-medium">{choice.name}</p>
+                  <p class="mt-1 text-xs text-muted-foreground">Preview coming soon</p>
+                </div>
+              </div>
+            )}
+            <figcaption class="mt-3 text-sm text-muted-foreground">{choice.name}</figcaption>
+          </figure>
+        ))}
       </div>
+    ) : (
+      shots.length > 0 && (
+        <div slot="preview">
+          <Gallery client:visible shots={shots} />
+        </div>
+      )
     )
   }
 

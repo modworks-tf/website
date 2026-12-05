@@ -46,6 +46,11 @@ interface Props {
     live?: boolean;
     /** Text on the button, for colours too dark to take black. */
     ink?: "black" | "white";
+    /**
+     * Files to pick between: a dropdown over the button sets which one it
+     * gets, and shows the preview slot's [data-choice-preview] of the same number.
+     */
+    choices?: { label: string; options: { name: string; href: string }[] };
   };
   about: string[];
   steps: { title: string; description?: string; steps: StepList };
@@ -120,10 +125,23 @@ const countText = downloads?.count != null ? formatCount(downloads.count) : "";
             {
               p.download && (
                 <div class="flex shrink-0 flex-col gap-2 @2xl/main:items-end">
+                  {p.download.choices && (
+                    <label class="flex flex-col gap-1.5 text-xs text-muted-foreground @2xl/main:items-end">
+                      {p.download.choices.label}
+                      <select
+                        data-choice
+                        class="h-9 w-full min-w-48 rounded-md border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-(--mod) @2xl/main:w-auto">
+                        {p.download.choices.options.map((option) => (
+                          <option value={option.href}>{option.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <a
                     href={p.download.href}
                     download
                     rel="noopener"
+                    data-choice-download={p.download.choices ? "" : undefined}
                     data-latest-download={p.download.live ? "" : undefined}
                     class={cn(
                       buttonVariants({ size: "lg" }),
@@ -291,3 +309,21 @@ const countText = downloads?.count != null ? formatCount(downloads.count) : "";
   </div>
   <slot name="end" />
 </App>
+
+<script>
+  // A download with choices: the dropdown sets the file the button gets and
+  // which preview shows. Run on every page load, as the router swaps pages in.
+  document.addEventListener("astro:page-load", () => {
+    const select = document.querySelector<HTMLSelectElement>("select[data-choice]");
+    if (!select) return;
+    const show = () => {
+      const button = document.querySelector<HTMLAnchorElement>("a[data-choice-download]");
+      if (button) button.href = select.value;
+      for (const preview of document.querySelectorAll<HTMLElement>("[data-choice-preview]"))
+        preview.hidden = preview.dataset.choicePreview !== String(select.selectedIndex);
+    };
+    select.addEventListener("change", show);
+    // The browser can bring back a choice from before a reload.
+    show();
+  });
+</script>

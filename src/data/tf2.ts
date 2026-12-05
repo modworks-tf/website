@@ -40,6 +40,13 @@ export interface Tf2Mod {
   /** The download; a snippet has none. */
   href?: string;
   /**
+   * Several downloads to pick between, one file each: a dropdown by the
+   * Download button picks which it gets, and which preview shows. `href` is
+   * the first option's. An option without a `preview` (a picture from
+   * src/assets) shows a placeholder.
+   */
+  choice?: { label: string; options: { name: string; href: string; preview?: string }[] };
+  /**
    * Its mod page on GameBanana, by number (gamebanana.com/mods/<id>): its
    * download count is then the page's, every file it has ever had, rather
    * than just the one `href` downloads.
@@ -80,6 +87,10 @@ export interface Tf2Mod {
   /** "contain" shows all of its card picture, as for a program's window. */
   cardFit?: "contain";
 }
+
+/** One of Custom Bullet Tracers' effects, from its release on GitHub. */
+const tracer = (effect: string) =>
+  `https://github.com/modworks-tf/mods/releases/download/custom-bullet-tracers-1.0/custom_bullet_tracers_${effect}.vpk`;
 
 export const all: Tf2Mod[] = [
   {
@@ -328,6 +339,77 @@ export const all: Tf2Mod[] = [
       {
         q: "It stopped working after I installed another mod.",
         a: "It replaces the Demoman's first-person arms, so another mod that changes them (custom animations, for example) clashes with it, and only one of the two loads.",
+      },
+    ],
+  },
+  {
+    slug: "custom-bullet-tracers",
+    name: "Custom Bullet Tracers",
+    kind: "mod",
+    category: "Particles",
+    description: "Turns the tracers of your own shots into one of 13 effects from around the game. Everyone else's stay as they are.",
+    creator: "iMicro",
+    version: "1.0",
+    href: tracer("bignasty"),
+    choice: {
+      label: "Effect",
+      options: [
+        { name: "Big Nasty", href: tracer("bignasty") },
+        { name: "Distortion", href: tracer("distortion") },
+        { name: "Gold Arrow", href: tracer("goldarrow") },
+        { name: "Laser Sight", href: tracer("lasersight") },
+        { name: "Lightning", href: tracer("lightning") },
+        { name: "Machina", href: tracer("machina") },
+        { name: "Merasmus", href: tracer("merasmus") },
+        { name: "Monoculus", href: tracer("monoculus") },
+        { name: "Pomson", href: tracer("pomson") },
+        { name: "Ray Gun", href: tracer("raygun") },
+        { name: "Skull Zap", href: tracer("skullzap") },
+        { name: "Supernova", href: tracer("supernova") },
+        { name: "White Line", href: tracer("white") },
+      ],
+    },
+    color: "#fbbf24",
+    icon: "wand",
+    about: [
+      "Custom Bullet Tracers swaps the tracers of your own shots for an effect from elsewhere in the game: the Pomson's zap, the Monoculus's beam, a laser sight, Merasmus's magic and more. Pick one in the list by the Download button.",
+      "Only your tracers change. Each tracer checks where it starts and which way it points, so a teammate shooting right beside you, aimed somewhere else, keeps the usual look, and so does everyone further away.",
+      "Every weapon that fires tracers gets the effect, from the Scattergun to the Minigun.",
+    ],
+    setup: {
+      description: "Each effect is one .vpk: pick it, then put it in tf/custom.",
+      steps: [
+        {
+          title: "Pick an effect and download it",
+          text: "Choose one in the list next to the Download button. Each effect is a .vpk of its own.",
+        },
+        {
+          title: "Put it in tf/custom",
+          text: "In Steam, right-click Team Fortress 2 → Manage → Browse local files, then open tf/custom. Keep one effect at a time: delete the one you had before.",
+        },
+        {
+          title: "Restart the game",
+          text: "TF2 reads custom files when it starts, so close it fully and launch it again.",
+        },
+      ],
+    },
+    credits: [
+      { name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" },
+      { name: "Valve", role: "The particle effects it reuses" },
+    ],
+    links: [{ label: "Releases on GitHub", href: "https://github.com/modworks-tf/mods/releases" }],
+    faq: [
+      {
+        q: "Someone next to me has my effect too.",
+        a: "When they shoot from right beside you, the way you're aiming, the game can't tell their shot from yours. Step apart or look elsewhere and theirs look normal again.",
+      },
+      {
+        q: "Can I use two effects at once?",
+        a: "No. They all replace the same file, so only one loads. Keep one in tf/custom.",
+      },
+      {
+        q: "My tracers look normal.",
+        a: "Another mod that changes tracers or particles (InstantBullets, for example) may be loading first. Remove it, or if you use Fastload, add the effect's .vpk to Fastload like your other mods.",
       },
     ],
   },
@@ -642,7 +724,7 @@ export const faq = [
   },
   {
     q: "Who made these?",
-    a: "Fastload, lilith, Black Skybox and No First Person Shields are made by iMicro, who runs this site. Every other mod is the work of the creator named on its card, and downloads straight from their own page.",
+    a: "Fastload, lilith, Black Skybox, No First Person Shields and Custom Bullet Tracers are made by iMicro, who runs this site. Every other mod is the work of the creator named on its card, and downloads straight from their own page.",
   },
   {
     q: "A mod stopped working after an update. What now?",
