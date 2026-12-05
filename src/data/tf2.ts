@@ -425,7 +425,7 @@ export const all: Tf2Mod[] = [
     kind: "mod",
     category: "Cosmetics",
     description: "Stops the game loading cosmetics, but keeps each merc's default headgear.",
-    creator: "pvs",
+    creator: "jeebsAU & Fedora31",
     version: "latest",
     href: "https://gamebanana.com/dl/1835175",
     gamebanana: 205768,
@@ -448,7 +448,15 @@ export const all: Tf2Mod[] = [
       "No Hats stops the game from loading cosmetics, so every player looks like their class. Each merc keeps their default headgear, so they still look like themselves.",
       "The download is the whole pack: no_hats_bgum.vpk is No Hats itself, and the other .vpk files beside it are optional extras.",
     ],
-    credits: [{ name: "pvs", role: "Creator" }],
+    credits: [
+      { name: "jeebsAU", role: "Original author, kept it updated until December 2018", href: "https://gamebanana.com/members/1823298" },
+      { name: "Fedora31", role: "Keeps the mod up to date", href: "https://gamebanana.com/members/1634531" },
+      { name: "mechbgum", role: "Found how to swap hats for the default headgear" },
+      { name: "sneed", role: "no_unusuals", href: "https://gamebanana.com/members/1643913" },
+      { name: "gabrielwoj", role: "no_zombie_skins", href: "https://gamebanana.com/members/1303709" },
+      { name: "Sloofy", role: "An easier way to keep no_unusuals up to date", href: "https://gamebanana.com/members/1625037" },
+      { name: "pilso", role: "Made no_botkillers work in Casual", href: "https://gamebanana.com/members/1664112" },
+    ],
     links: [{ label: "GameBanana page", href: "https://gamebanana.com/mods/205768" }],
     faq: [
       {
