@@ -9,6 +9,7 @@ import { ScopeRemover } from "@/components/tools/ScopeRemover";
 import { SCOPE_REMOVER } from "../../../data/tools";
 import { Gallery } from "@/components/app/Gallery";
 import { resolveShot } from "../../../lib/shots";
+import { ogPhoto } from "../../../lib/og";
 
 const preview = await resolveShot({
   type: "compare",
@@ -56,6 +57,7 @@ const questions = [
   description="Remove the TF2 sniper scope from the HUD you use, casual servers included: it reads your tf folder and makes the file to drop in."
   section="tools"
   color={SCOPE_REMOVER.color}
+  image={await ogPhoto("tools/scope-remover/after.webp", { alt: "A zoomed-in Sniper Rifle view with no scope ring" })}
   top={{ title: "Tools", href: "/app/tools", page: "Scope Remover" }}>
   <div class="flex flex-col gap-6" style={`--mod: ${SCOPE_REMOVER.color}`}>
     <BackButton href="/app/tools" />

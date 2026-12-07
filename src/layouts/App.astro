@@ -6,6 +6,7 @@
  */
 import "../styles/global.css";
 import CommonHead from "../components/CommonHead.astro";
+import type { OgImage } from "../lib/og";
 import { AppSidebar, type AppSection } from "@/components/app/AppSidebar";
 import { TopBar } from "@/components/app/TopBar";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -14,7 +15,8 @@ import DownloadCounts from "../components/DownloadCounts.astro";
 interface Props {
   title?: string;
   description?: string;
-  image?: string;
+  /** The picture a link to the page shows (lib/og.ts); left out, its card. */
+  image?: OgImage;
   section?: AppSection;
   /** The top bar: the section, its list, and the page in it ("Overview" on the list itself). */
   top: { title: string; href: string; page?: string };
@@ -31,7 +33,7 @@ const { title, description, image, section, top, color } = Astro.props;
      sidebar's entry once the kept sidebar meets the new page. -->
 <html lang="en" class="dark" transition:animate="none" data-section={section} style={color ? `--select: ${color}` : undefined}>
   <head>
-    <CommonHead title={title} description={description} image={image} />
+    <CommonHead title={title} description={description} image={image} color={color} />
   </head>
   <!-- The page itself never scrolls: the content under the top bar does, so
        its scrollbar starts below the bar and the panel runs to the bottom and

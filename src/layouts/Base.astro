@@ -2,11 +2,13 @@
 /** A page on its own, with no sidebar or footer: the landing page. */
 import "../styles/global.css";
 import CommonHead from "../components/CommonHead.astro";
+import type { OgImage } from "../lib/og";
 
 interface Props {
   title?: string;
   description?: string;
-  image?: string;
+  /** The picture a link to the page shows (lib/og.ts); left out, its card. */
+  image?: OgImage;
 }
 
 const { title, description, image } = Astro.props;

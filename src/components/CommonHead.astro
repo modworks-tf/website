@@ -1,18 +1,27 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import { cardFor, type OgImage } from "../lib/og";
 
 interface Props {
   title?: string;
   description?: string;
-  image?: string;
+  /** The embed's picture; left out, the page's card (lib/og.ts). */
+  image?: OgImage;
+  /** The page's colour, as hex: the bar down the side of a Discord embed. Left out, its card's (white for most). */
+  color?: string;
 }
 
+const card = cardFor(Astro.url.pathname);
 const {
   title = "modworks.tf",
   description = "A hand-picked set of Team Fortress 2 mods: an in-game menu, crosshairs, textures and viewmodels. Plus Cryptic for Hypixel SkyBlock and Discord client mods.",
-  image,
+  image = card.image,
+  color = card.card.color,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// The embed names the site on its own line, so its title needn't again.
+const ogTitle = title.replace(/ · modworks\.tf$/, "");
+const imageUrl = new URL(image.src, Astro.site);
 ---
 
 <meta charset="utf-8" />
@@ -20,17 +29,34 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <title>{title}</title>
 <meta name="description" content={description} />
 <meta name="generator" content={Astro.generator} />
-<meta name="theme-color" content="#0a0a0a" />
+<!-- Discord colours an embed's side bar with theme-color, and runs no
+     scripts, so it sees the page's colour; browsers get the dark the page is
+     drawn in, which also tints the phone's address bar. Put back after every
+     page change too, as the router brings the new page's meta in. -->
+<meta name="theme-color" content={color} />
+<script is:inline>
+  (() => {
+    const dark = () => document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0a0a0a");
+    dark();
+    document.addEventListener("astro:after-swap", dark);
+  })();
+</script>
 <link rel="canonical" href={canonical} />
 <link rel="icon" type="image/png" href="/favicon.png" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="modworks.tf" />
-<meta property="og:title" content={title} />
+<meta property="og:title" content={ogTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
-{image && <meta property="og:image" content={new URL(image, Astro.site)} />}
-<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:width" content={String(image.width)} />
+<meta property="og:image:height" content={String(image.height)} />
+{image.alt && <meta property="og:image:alt" content={image.alt} />}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={ogTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
 
 <ClientRouter />
 

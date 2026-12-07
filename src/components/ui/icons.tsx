@@ -108,34 +108,40 @@ export const WrenchIcon = fa(faWrench)
 export const XIcon = fa(faXmark)
 
 /**
- * Icons by name, for data files: each mod, tool and card names its own.
+ * Icons by name, for data files: each mod, tool and card names its own. The
+ * Font Awesome definitions themselves are kept too, for the pictures drawn
+ * at build time (src/lib/og.ts).
  */
-export const named = {
-  menu: fa(faSliders),
-  crosshair: fa(faCrosshairs),
-  scope: fa(faBullseye),
-  palette: fa(faPalette),
-  cap: fa(faHatCowboy),
-  viewmodel: fa(faEyeSlash),
-  ghost: fa(faGhost),
-  burst: fa(faBurst),
-  spray: fa(faSprayCan),
-  hand: fa(faHand),
-  plug: fa(faPlug),
-  wand: fa(faWandMagicSparkles),
-  bolt: fa(faBolt),
-  code: fa(faCode),
-  volume: fa(faVolumeHigh),
-  discord: fa(faDiscord),
-  mail: fa(faEnvelope),
-  mic: fa(faMicrophone),
-  cube: fa(faCube),
-  signal: fa(faSignal),
-  question: fa(faCircleQuestion),
-  sky: fa(faMoon),
-  shield: fa(faShieldHalved),
-  chart: fa(faChartSimple),
-  music: fa(faMusic),
-} satisfies Record<string, Icon>
+export const iconDefinitions = {
+  menu: faSliders,
+  crosshair: faCrosshairs,
+  scope: faBullseye,
+  palette: faPalette,
+  cap: faHatCowboy,
+  viewmodel: faEyeSlash,
+  ghost: faGhost,
+  burst: faBurst,
+  spray: faSprayCan,
+  hand: faHand,
+  plug: faPlug,
+  wand: faWandMagicSparkles,
+  bolt: faBolt,
+  code: faCode,
+  volume: faVolumeHigh,
+  discord: faDiscord,
+  mail: faEnvelope,
+  mic: faMicrophone,
+  cube: faCube,
+  signal: faSignal,
+  question: faCircleQuestion,
+  sky: faMoon,
+  shield: faShieldHalved,
+  chart: faChartSimple,
+  music: faMusic,
+} satisfies Record<string, IconDefinition>
 
-export type IconName = keyof typeof named
+export type IconName = keyof typeof iconDefinitions
+
+export const named = Object.fromEntries(
+  Object.entries(iconDefinitions).map(([name, definition]) => [name, fa(definition)])
+) as Record<IconName, Icon>

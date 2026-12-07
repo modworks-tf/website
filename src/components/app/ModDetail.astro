@@ -12,7 +12,8 @@ import { Steps } from "@/components/app/Steps";
 import { ModBadge } from "@/components/app/ModIcon";
 import { Snippet } from "@/components/app/Snippet";
 import { Gallery } from "@/components/app/Gallery";
-import { picture, resolveShot } from "../../lib/shots";
+import { picture, resolveShot, thumbSource } from "../../lib/shots";
+import { ogPhoto } from "../../lib/og";
 import { countKeyFor, counterOf } from "../../lib/downloads";
 import { getCount } from "../../lib/download-counts";
 import {
@@ -74,6 +75,11 @@ const choices = await Promise.all(
 );
 const countKey = countKeyFor(item);
 const downloads = countKey ? { key: countKey, count: await getCount(countKey), counter: counterOf(countKey) } : undefined;
+// A link to it shows its card's picture large; a mod with none gets its icon's card.
+const cover = thumbSource(item);
+const image = cover
+  ? await ogPhoto(cover, { fit: typeof item.card === "string" ? item.cardFit : undefined, alt: `${item.name}, a TF2 ${isSnippet ? "snippet" : isMod ? "mod" : "program"}` })
+  : undefined;
 const card = "gap-0 py-0";
 const cardHeader = "border-b py-4";
 ---
@@ -81,6 +87,7 @@ const cardHeader = "border-b py-4";
 <DetailPage
   title={`${item.name} · modworks.tf`}
   metaDescription={`${item.name} by ${item.creator}: ${item.description}`}
+  image={image}
   section="mods"
   top={{ title: "Mods", href: list, page: item.name }}
   back={list}

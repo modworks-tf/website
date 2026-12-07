@@ -35,10 +35,16 @@ export type ResolvedShot = { title: string; caption?: string; alt: string } & (
 
 const files = import.meta.glob<{ default: ImageMetadata }>("/src/assets/**/*.{png,jpg,jpeg,webp,avif}", { eager: true });
 
-/** One file from src/assets, at the widths given (never wider than it is). */
-export async function picture(path: string, widths = [480, 640, 960, 1280, 1600, 1920]): Promise<Picture> {
+/** A file from src/assets, as Astro imports it. */
+export function fileAt(path: string): ImageMetadata {
   const file = files[`/src/assets/${path}`]?.default;
   if (!file) throw new Error(`No picture at src/assets/${path}`);
+  return file;
+}
+
+/** One file from src/assets, at the widths given (never wider than it is). */
+export async function picture(path: string, widths = [480, 640, 960, 1280, 1600, 1920]): Promise<Picture> {
+  const file = fileAt(path);
   const fit = widths.filter((w) => w < file.width);
   const image = await getImage({
     src: file,
@@ -73,20 +79,28 @@ export async function resolveShot(shot: Shot): Promise<ResolvedShot> {
   return { title, caption, alt, type: "pair", left: await picture(shot.left), right: await picture(shot.right), labels: shot.labels };
 }
 
-/** A mod's card picture: its `card`, or else its first shot (a compare's "after" alone). */
-export async function thumbOf(mod: Tf2Mod): Promise<Thumb | undefined> {
-  const widths = [400, 640, 800, 1200];
-  if (typeof mod.card === "string") return { image: await picture(mod.card, widths), fit: mod.cardFit };
-  if (mod.card) return { compare: { before: await picture(mod.card.before, widths), after: await picture(mod.card.after, widths) } };
+/**
+ * The file a mod's card shows, from src/assets: its `card`, or else its first
+ * shot. A before-and-after belongs on the page; the card shows just the "after".
+ */
+export function thumbSource(mod: Tf2Mod): string | undefined {
+  if (typeof mod.card === "string") return mod.card;
+  if (mod.card) return mod.card.after;
   const first = mod.shots?.[0];
   if (!first) return undefined;
-  // A before-and-after belongs on the page; its card shows just the "after".
-  const src =
-    first.type === "image" ? first.src
+  return first.type === "image" ? first.src
     : first.type === "compare" ? first.after
     : first.type === "slideshow" ? first.slides[0].src
     : first.left;
-  return { image: await picture(src, widths) };
+}
+
+/** A mod's card picture: its `card` (one picture or a before and after), or else its first shot's. */
+export async function thumbOf(mod: Tf2Mod): Promise<Thumb | undefined> {
+  const widths = [400, 640, 800, 1200];
+  if (mod.card && typeof mod.card !== "string")
+    return { compare: { before: await picture(mod.card.before, widths), after: await picture(mod.card.after, widths) } };
+  const src = thumbSource(mod);
+  return src ? { image: await picture(src, widths), fit: typeof mod.card === "string" ? mod.cardFit : undefined } : undefined;
 }
 
 /** Every mod's card picture, by slug. */

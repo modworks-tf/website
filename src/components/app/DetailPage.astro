@@ -18,6 +18,7 @@ import { ModBadge } from "@/components/app/ModIcon";
 import { Faq } from "@/components/site/Faq";
 import { cn } from "@/lib/utils";
 import { formatCount } from "../../lib/downloads";
+import type { OgImage } from "../../lib/og";
 
 type StepList = { title: string; text?: string; html?: string }[];
 
@@ -25,6 +26,8 @@ interface Props {
   /** What the page's <head> and top bar say. */
   title: string;
   metaDescription: string;
+  /** The picture a link to the page shows; left out, its card (lib/og.ts). */
+  image?: OgImage;
   section: string;
   top: { title: string; href: string; page: string };
   /** The list this page belongs to, which Back returns to. */
@@ -78,7 +81,7 @@ const downloads = p.downloads;
 const countText = downloads?.count != null ? formatCount(downloads.count) : "";
 ---
 
-<App title={p.title} description={p.metaDescription} section={p.section} top={p.top} color={p.color}>
+<App title={p.title} description={p.metaDescription} image={p.image} section={p.section} top={p.top} color={p.color}>
   <div class="flex flex-col gap-6" style={`--mod: ${p.color}`}>
     <BackButton href={p.back} />
 
