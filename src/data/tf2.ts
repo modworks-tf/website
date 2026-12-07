@@ -43,9 +43,16 @@ export interface Tf2Mod {
    * Several downloads to pick between, one file each: a dropdown by the
    * Download button picks which it gets, and which preview shows. `href` is
    * the first option's. An option without a `preview` (a picture from
-   * src/assets) shows a placeholder.
+   * src/assets) shows a placeholder. With a `prompt`, the dropdown opens on
+   * it instead of a file, the button waits for a pick, and the previews play
+   * as a slideshow from the option named `slideshowFrom` (else the first).
    */
-  choice?: { label: string; options: { name: string; href: string; preview?: string }[] };
+  choice?: {
+    label: string;
+    prompt?: string;
+    slideshowFrom?: string;
+    options: { name: string; href: string; preview?: string }[];
+  };
   /**
    * Its mod page on GameBanana, by number (gamebanana.com/mods/<id>): its
    * download count is then the page's, every file it has ever had, rather
@@ -354,6 +361,8 @@ export const all: Tf2Mod[] = [
     card: "mods/custom-bullet-tracers/card.webp",
     choice: {
       label: "Effect",
+      prompt: "Choose effect",
+      slideshowFrom: "Merasmus",
       options: [
         { name: "Big Nasty", href: tracer("bignasty"), preview: "mods/custom-bullet-tracers/bignasty.webp" },
         { name: "Distortion", href: tracer("distortion"), preview: "mods/custom-bullet-tracers/distortion.webp" },

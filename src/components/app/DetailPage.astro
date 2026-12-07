@@ -52,8 +52,10 @@ interface Props {
     /**
      * Files to pick between: a dropdown over the button sets which one it
      * gets, and shows the preview slot's [data-choice-preview] of the same number.
+     * With a `prompt`, the dropdown opens on it, the button waits for a pick,
+     * and the previews take turns, from `slideshowFrom`'s, until there is one.
      */
-    choices?: { label: string; options: { name: string; href: string }[] };
+    choices?: { label: string; prompt?: string; slideshowFrom?: string; options: { name: string; href: string }[] };
   };
   about: string[];
   steps: { title: string; description?: string; steps: StepList };
@@ -79,6 +81,12 @@ const white = p.download?.ink === "white";
 const preview = Astro.slots.has("preview");
 const downloads = p.downloads;
 const countText = downloads?.count != null ? formatCount(downloads.count) : "";
+// A dropdown that opens on its prompt: no file until one is picked, and the
+// previews play from slideshowFrom's.
+const prompted = Boolean(p.download?.choices?.prompt);
+const slideshowFrom = prompted
+  ? Math.max(0, p.download!.choices!.options.findIndex((option) => option.name === p.download!.choices!.slideshowFrom))
+  : undefined;
 ---
 
 <App title={p.title} description={p.metaDescription} image={p.image} section={p.section} top={p.top} color={p.color}>
@@ -133,22 +141,34 @@ const countText = downloads?.count != null ? formatCount(downloads.count) : "";
                       {p.download.choices.label}
                       <select
                         data-choice
+                        data-slideshow-from={slideshowFrom}
                         class="h-9 w-full min-w-48 rounded-md border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-(--mod) @2xl/main:w-auto">
-                        {p.download.choices.options.map((option) => (
-                          <option value={option.href}>{option.name}</option>
+                        {p.download.choices.prompt && (
+                          <option value="" selected disabled>
+                            {p.download.choices.prompt}
+                          </option>
+                        )}
+                        {p.download.choices.options.map((option, i) => (
+                          <option value={option.href} data-preview={i}>
+                            {option.name}
+                          </option>
                         ))}
                       </select>
                     </label>
                   )}
                   <a
-                    href={p.download.href}
+                    href={prompted ? undefined : p.download.href}
                     download
                     rel="noopener"
+                    role={prompted ? "button" : undefined}
+                    tabindex={prompted ? 0 : undefined}
+                    aria-disabled={prompted ? "true" : undefined}
                     data-choice-download={p.download.choices ? "" : undefined}
                     data-latest-download={p.download.live ? "" : undefined}
                     class={cn(
                       buttonVariants({ size: "lg" }),
                       "bg-(--mod) px-4 hover:bg-[color-mix(in_oklch,var(--mod)_80%,white)]",
+                      "aria-disabled:cursor-pointer aria-disabled:opacity-50",
                       white ? "text-white" : "text-black"
                     )}>
                     <DownloadSimpleIcon weight="bold" />
@@ -320,16 +340,72 @@ const countText = downloads?.count != null ? formatCount(downloads.count) : "";
 <script>
   // A download with choices: the dropdown sets the file the button gets and
   // which preview shows. Run on every page load, as the router swaps pages in.
+  // While it's on its prompt, the button opens the dropdown and the previews
+  // take turns.
+  let slideshow: number | undefined;
+  const stopSlideshow = () => {
+    clearInterval(slideshow);
+    slideshow = undefined;
+  };
+  document.addEventListener("astro:before-swap", stopSlideshow);
+
   document.addEventListener("astro:page-load", () => {
     const select = document.querySelector<HTMLSelectElement>("select[data-choice]");
     if (!select) return;
+    const button = document.querySelector<HTMLAnchorElement>("a[data-choice-download]");
+    const previews = [...document.querySelectorAll<HTMLElement>("[data-choice-preview]")];
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const showPreview = (index: number, fade = false) => {
+      for (const preview of previews) {
+        const shown = preview.dataset.choicePreview === String(index);
+        if (shown && fade && preview.hidden && !calm.matches)
+          preview.animate({ opacity: [0, 1] }, { duration: 400, easing: "ease-out" });
+        preview.hidden = !shown;
+      }
+    };
     const show = () => {
-      const button = document.querySelector<HTMLAnchorElement>("a[data-choice-download]");
-      if (button) button.href = select.value;
-      for (const preview of document.querySelectorAll<HTMLElement>("[data-choice-preview]"))
-        preview.hidden = preview.dataset.choicePreview !== String(select.selectedIndex);
+      stopSlideshow();
+      const picked = select.value !== "";
+      if (button) {
+        if (picked) {
+          button.href = select.value;
+          button.removeAttribute("aria-disabled");
+          button.removeAttribute("role");
+          button.removeAttribute("tabindex");
+        } else {
+          button.removeAttribute("href");
+          button.setAttribute("aria-disabled", "true");
+          button.setAttribute("role", "button");
+          button.tabIndex = 0;
+        }
+      }
+      if (picked) return showPreview(Number(select.selectedOptions[0]?.dataset.preview ?? 0));
+      if (previews.length === 0) return;
+      let at = Number(select.dataset.slideshowFrom ?? 0);
+      showPreview(at);
+      slideshow = window.setInterval(() => {
+        // Hold still while a picture is open full size.
+        if (document.querySelector("dialog[open]")) return;
+        at = (at + 1) % previews.length;
+        showPreview(at, true);
+      }, 2500);
     };
     select.addEventListener("change", show);
+    // With nothing picked yet, the button points at the dropdown.
+    const ask = (event: Event) => {
+      if (select.value !== "") return;
+      event.preventDefault();
+      select.focus();
+      try {
+        select.showPicker();
+      } catch {
+        // Not every browser opens a dropdown from script; the focus will do.
+      }
+    };
+    button?.addEventListener("click", ask);
+    button?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") ask(event);
+    });
     // The browser can bring back a choice from before a reload.
     show();
   });

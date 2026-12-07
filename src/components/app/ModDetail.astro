@@ -73,6 +73,10 @@ const choices = await Promise.all(
     image: option.preview ? await picture(option.preview) : null,
   }))
 );
+// The preview up first: the slideshow's start while the dropdown is on its prompt.
+const firstShown = item.choice?.prompt
+  ? Math.max(0, choices.findIndex((choice) => choice.name === item.choice?.slideshowFrom))
+  : 0;
 const countKey = countKeyFor(item);
 const downloads = countKey ? { key: countKey, count: await getCount(countKey), counter: counterOf(countKey) } : undefined;
 // A link to it shows its card's picture large; a mod with none gets its icon's card.
@@ -130,7 +134,7 @@ const cardHeader = "border-b py-4";
     choices.length > 0 ? (
       <div slot="preview">
         {choices.map((choice, i) => (
-          <figure data-choice-preview={i} hidden={i > 0}>
+          <figure data-choice-preview={i} hidden={i !== firstShown}>
             {choice.image ? (
               <button type="button" data-zoom class="group relative block w-full cursor-zoom-in" aria-label={`Show ${choice.name} full size`}>
                 <img
