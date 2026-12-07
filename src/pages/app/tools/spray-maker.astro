@@ -1,0 +1,81 @@
+---
+/** The Spray Maker: still, animated and fading (proximity) sprays. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { SprayMaker } from "@/components/tools/SprayMaker";
+import { SPRAY_MAKER } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "Is anything uploaded?",
+    a: "No. Your browser reads the pictures and makes the spray on this page. The only upload is TF2's own, when you spray it in game and other players download it.",
+  },
+  {
+    q: "How does a fading spray work?",
+    a: "A texture carries smaller copies of itself, mipmaps, and the graphics card draws whichever is closest to the size the spray has on screen: the full-size one up close, the half-size one twice as far away, and so on. Usually they're the same picture, smaller. Turn on \"Proximity spray\" and each picture you add goes in the smaller levels from the distance you type, so the spray changes as players move away, with trilinear filtering blending one into the next.",
+  },
+  {
+    q: "Why do the distances depend on the screen?",
+    a: "The game picks the level from the spray's size in pixels, and a spray is more pixels on a bigger screen. So everything happens twice as far away at 4K as at 1080p, and half as far at 540p. Each player sees your spray on their own screen, so pick distances with some room. The preview's screen buttons show the difference. Players with bilinear texture filtering see the switch as a jump rather than a blend.",
+  },
+  {
+    q: "How fast do animated sprays play?",
+    a: "TF2 plays every animated spray at 5 frames a second, whatever the file says. \"Its own speed\" samples the GIF every 0.2 seconds so it plays at the speed it had. \"Every frame\" keeps all of them, so a GIF made for 10 frames a second plays at half speed.",
+  },
+  {
+    q: "Why is my GIF so small?",
+    a: "A spray has to be under 512 KB, frames and mipmaps included, and other players download it. Every frame takes the same room: without mipmaps, about 15 frames fit at 256 × 256 in DXT1, and about 60 at 128 × 128. Shorter GIFs get more pixels each. Turning mipmaps off frees a quarter of the space, but the spray shimmers from afar.",
+  },
+  {
+    q: "Which format should I pick?",
+    a: "DXT1, unless you need soft edges. It's what the game makes when you import a spray, and it fits the most. Its pixels are see-through or not, so a drop shadow or a soft edge turns hard; DXT5 keeps those at twice the size. BGRA8888 is uncompressed: exact colours, but only small sprays fit.",
+  },
+  {
+    q: "Can I make a spray that only shows up close?",
+    a: "Yes: turn on \"Proximity spray\", click the + card and pick \"Nothing\". The spray is there up close and gone from the distance you pick. The other way round works too: make the first picture a see-through PNG and put a real one further away.",
+  },
+  {
+    q: "Is 1024 × 1024 possible?",
+    a: "1024 × 1020 is: four rows fewer brings a DXT1 picture just under 512 KB. Only a still picture without mipmaps fits, so it's picked when you turn mipmaps off and choose 1024. The game draws a spray the same size whatever its resolution, so it only shows from a step or two away.",
+  },
+  {
+    q: "Nobody else sees my spray.",
+    a: "Other players need cl_allowdownload 1 and cl_playerspraydisable 0, and the server has to allow uploads (sv_allowupload 1, and sv_allowdownload 1). A spray can also take a while to reach everyone the first time.",
+  },
+  {
+    q: "I still see my old spray.",
+    a: "Pick the new one again in Options → Multiplayer, then reconnect to the server: the game sends your spray when you join. If you replaced a spray of the same name, restart TF2 so it doesn't keep the old texture.",
+  },
+];
+---
+
+<App
+  title="Spray Maker · modworks.tf"
+  description="Make TF2 sprays from any picture or GIF, including fading sprays that change with distance. Previewed on a wall at any distance, downloaded as a VTF under 512 KB."
+  section="tools"
+  color={SPRAY_MAKER.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Spray Maker" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${SPRAY_MAKER.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={SPRAY_MAKER.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{SPRAY_MAKER.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Turn a picture or GIF into a TF2 spray, and add pictures that take over as players move away. Walk up to it on a wall
+          here, then download it, ready for the game.
+        </p>
+      </div>
+    </div>
+
+    <SprayMaker client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>

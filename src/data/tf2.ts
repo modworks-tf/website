@@ -351,22 +351,23 @@ export const all: Tf2Mod[] = [
     creator: "iMicro",
     version: "1.0",
     href: tracer("bignasty"),
+    card: "mods/custom-bullet-tracers/card.webp",
     choice: {
       label: "Effect",
       options: [
-        { name: "Big Nasty", href: tracer("bignasty") },
-        { name: "Distortion", href: tracer("distortion") },
-        { name: "Gold Arrow", href: tracer("goldarrow") },
-        { name: "Laser Sight", href: tracer("lasersight") },
-        { name: "Lightning", href: tracer("lightning") },
-        { name: "Machina", href: tracer("machina") },
-        { name: "Merasmus", href: tracer("merasmus") },
-        { name: "Monoculus", href: tracer("monoculus") },
-        { name: "Pomson", href: tracer("pomson") },
-        { name: "Ray Gun", href: tracer("raygun") },
-        { name: "Skull Zap", href: tracer("skullzap") },
-        { name: "Supernova", href: tracer("supernova") },
-        { name: "White Line", href: tracer("white") },
+        { name: "Big Nasty", href: tracer("bignasty"), preview: "mods/custom-bullet-tracers/bignasty.webp" },
+        { name: "Distortion", href: tracer("distortion"), preview: "mods/custom-bullet-tracers/distortion.webp" },
+        { name: "Gold Arrow", href: tracer("goldarrow"), preview: "mods/custom-bullet-tracers/goldarrow.webp" },
+        { name: "Laser Sight", href: tracer("lasersight"), preview: "mods/custom-bullet-tracers/lasersight.webp" },
+        { name: "Lightning", href: tracer("lightning"), preview: "mods/custom-bullet-tracers/lightning.webp" },
+        { name: "Machina", href: tracer("machina"), preview: "mods/custom-bullet-tracers/machina.webp" },
+        { name: "Merasmus", href: tracer("merasmus"), preview: "mods/custom-bullet-tracers/merasmus.webp" },
+        { name: "Monoculus", href: tracer("monoculus"), preview: "mods/custom-bullet-tracers/monoculus.webp" },
+        { name: "Pomson", href: tracer("pomson"), preview: "mods/custom-bullet-tracers/pomson.webp" },
+        { name: "Ray Gun", href: tracer("raygun"), preview: "mods/custom-bullet-tracers/raygun.webp" },
+        { name: "Skull Zap", href: tracer("skullzap"), preview: "mods/custom-bullet-tracers/skullzap.webp" },
+        { name: "Supernova", href: tracer("supernova"), preview: "mods/custom-bullet-tracers/supernova.webp" },
+        { name: "White Line", href: tracer("white"), preview: "mods/custom-bullet-tracers/white-line.webp" },
       ],
     },
     color: "#fbbf24",
@@ -399,6 +400,10 @@ export const all: Tf2Mod[] = [
     ],
     links: [{ label: "Releases on GitHub", href: "https://github.com/modworks-tf/mods/releases" }],
     faq: [
+      {
+        q: "How does it work?",
+        a: "TF2 doesn't tell a tracer who fired it: every shot in the game uses the same effect. So the moment a tracer appears, it makes two quick checks, and only turns into your effect if it passes both. Proximity: does it start right in front of you, around your gun? Shots from anyone further away fail. View angle: does it fly the way you're looking, give or take about 40 degrees? A teammate beside you shooting somewhere else fails. Any tracer that fails either check keeps the normal look, which is why everyone else's shots stay as they are.",
+      },
       {
         q: "Someone next to me has my effect too.",
         a: "When they shoot from right beside you, the way you're aiming, the game can't tell their shot from yours. Step apart or look elsewhere and theirs look normal again.",
@@ -549,13 +554,17 @@ export const all: Tf2Mod[] = [
   },
   {
     slug: "lerp-15-2",
-    name: "15.2 Lerp",
+    name: "15.0 Lerp",
     kind: "snippet",
     category: "Network",
-    description: "Draws other players closer to where they really are, with 15.2 ms of lerp instead of 100.",
+    description: "mastercomfig's network settings for projectile classes, copied 1:1: 15 ms of lerp instead of 100, so other players are drawn closer to where they really are.",
     creator: "iMicro",
-    version: "15.2 ms",
-    snippet: "cl_interp .0152;cl_interp_ratio 1;cl_updaterate 67;cl_cmdrate 67;rate 100000",
+    version: "15.0 ms",
+    // mastercomfig 9.100.1's network settings (cfg/comfig/comfig.cfg) at its default
+    // levels, as it sets them for Soldier, Pyro, Demoman and Medic: the general
+    // network cvars, packet_size=large, bandwidth=2.0Mbps, packet_rate=standard
+    // and net_projectiles (snapshot_buffer=off, cl_smooth 1).
+    snippet: "net_maxpacketdrop 0;cl_timeout 60;cl_smoothtime .01;hud_escort_interp .01;cl_pred_optimize 2;net_queued_packet_thread 1;net_splitrate 1;net_chokeloop 1;cl_localnetworkbackdoor 0;host_limitlocal 1;net_compresspackets 1;net_compresspackets_minsize 200;net_maxroutable 1260;net_maxfragments 1260;net_maxcleartime .005;sdr NagleTime 4999;sdr SendBufferSize 1048576;rate 262144;net_splitpacket_maxrate 262144;sdr SendRateMin 262144;sdr SendRateMax 262144;cl_cmdrate 66;cl_updaterate 66;cl_interp_ratio 1;setinfo cl_interp_ratio 1;cl_interp .015;setinfo cl_interp .015;cl_smooth 1",
     color: "#facc15",
     icon: "signal",
     card: "mods/lerp-15-2/card.webp",
@@ -570,10 +579,14 @@ export const all: Tf2Mod[] = [
       },
     ],
     about: [
-      "Lerp (interpolation) is how far behind the server the game draws other players, so it always has two updates to blend between. TF2 leaves it at 100 ms. This sets it to 15.2 ms, just over the 15.15 ms between updates on a 66-tick server: about as low as it goes, so players on your screen are closer to where they really are.",
+      "Lerp (interpolation) is how far behind the server the game draws other players, so it always has updates to blend between. TF2 leaves it at 100 ms. This sets it to 15 ms, about as low as it goes, so players on your screen are closer to where they really are.",
+      "These are mastercomfig's network settings, copied 1:1 from what it sets for its projectile classes (Soldier, Pyro, Demoman and Medic) at its default levels: 66 updates a second each way, 2 Mbps of bandwidth, large packets and one update of lerp. mastercomfig gives its hitscan classes 30 ms instead; this keeps 15 ms on every class.",
       "With less to blend over, players can look a little choppier when packets are lost. It's a few lines of console commands, not a file for tf/custom: they go in your autoexec, which the game runs every time it starts.",
     ],
-    credits: [{ name: "iMicro", role: "Snippet", href: "https://github.com/WhyiMicro" }],
+    credits: [
+      { name: "iMicro", role: "Snippet", href: "https://github.com/WhyiMicro" },
+      { name: "mastercomfig", role: "The network settings", href: "https://github.com/mastercomfig/mastercomfig" },
+    ],
     links: [{ label: "mastercomfig's docs", href: "https://docs.mastercomfig.com" }],
     // mastercomfig, the most used TF2 config, runs its own autoexec and sets
     // lerp again on every class change, so it needs steps of its own.
@@ -598,8 +611,12 @@ export const all: Tf2Mod[] = [
     },
     faq: [
       {
-        q: "My lerp isn't 15.2.",
+        q: "My lerp isn't 15.0.",
         a: "Something runs after your autoexec and sets it again. Class configs (tf/cfg/scout.cfg and the rest) run every time you pick that class, and config packs and some HUDs set lerp too. Search tf/cfg and tf/custom for cl_interp and take it out. mastercomfig does it on every class change: see With mastercomfig above.",
+      },
+      {
+        q: "I use mastercomfig. Do I need this?",
+        a: "Only for the hitscan classes. On Soldier, Pyro, Demoman and Medic mastercomfig already sets exactly this. Scout, Heavy, Engineer and Sniper get 30 ms from it: to have 15 ms on those too, follow With mastercomfig above.",
       },
       {
         q: "It works in my game but not on some servers.",
@@ -607,7 +624,7 @@ export const all: Tf2Mod[] = [
       },
       {
         q: "How do I check it?",
-        a: "Type net_graph 1 in the console. The lerp it shows should read 15.2 ms.",
+        a: "Type net_graph 1 in the console. The lerp it shows should read 15.0 ms.",
       },
     ],
   },
@@ -637,7 +654,10 @@ export const all: Tf2Mod[] = [
       "An installer for Yttrium's Competitive Viewmodels. Pick which weapons' viewmodels to hide and which to keep, and it puts the files in place for you.",
     ],
     credits: [{ name: "Yttrium", role: "Creator", href: "https://github.com/Yttrium-tYcLief" }],
-    links: [{ label: "Source on GitHub", href: "https://github.com/Yttrium-tYcLief/CompVMInstaller" }],
+    links: [
+      { label: "Source on GitHub", href: "https://github.com/Yttrium-tYcLief/CompVMInstaller" },
+      { label: "No Windows? Make it in your browser", href: "/app/tools/viewmodel-hider" },
+    ],
   },
 ];
 

@@ -18,6 +18,10 @@ import {
   faDownload,
   faEnvelope,
   faEyeSlash,
+  faGhost,
+  faBurst,
+  faSprayCan,
+  faPlus,
   faHand,
   faHatCowboy,
   faMagnifyingGlass,
@@ -96,6 +100,7 @@ export const EyeSlashIcon = fa(faEyeSlash)
 export const QuestionIcon = fa(faCircleQuestion)
 export const MagnifyingGlassIcon = fa(faMagnifyingGlass)
 export const PaletteIcon = fa(faPalette)
+export const PlusIcon = fa(faPlus)
 export const PuzzlePieceIcon = fa(faPuzzlePiece)
 export const SidebarSimpleIcon = fa(faBars)
 export const SteamLogoIcon = fa(faSteam)
@@ -112,6 +117,9 @@ export const named = {
   palette: fa(faPalette),
   cap: fa(faHatCowboy),
   viewmodel: fa(faEyeSlash),
+  ghost: fa(faGhost),
+  burst: fa(faBurst),
+  spray: fa(faSprayCan),
   hand: fa(faHand),
   plug: fa(faPlug),
   wand: fa(faWandMagicSparkles),

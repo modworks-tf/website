@@ -1,0 +1,81 @@
+---
+/** The Viewmodel Hider: competitive viewmodels, made in the browser, as a .vpk. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { ViewmodelHider } from "@/components/tools/ViewmodelHider";
+import { VIEWMODEL_HIDER } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "How is this different from r_drawviewmodel 0?",
+    a: "r_drawviewmodel 0 hides every viewmodel at once, and binding it per weapon means scripts that break when you switch weapons some other way. This hides them in the animations instead, weapon by weapon, so the Rocket Launcher can be gone while the Shovel stays, with no scripts at all.",
+  },
+  {
+    q: "How is this different from Yttrium's Competitive Viewmodels?",
+    a: "It's the same idea: the viewmodels you pick are moved out of sight in their animations. Yttrium's installer is a Windows program that needs TF2's own model compiler; this makes the file in your browser from your copy of the game, so it works on Linux, macOS and the Steam Deck too, and keeps up with new weapons and updates by itself.",
+  },
+  {
+    q: "What does Inspect only do?",
+    a: "The weapon is hidden, but comes back while you inspect it, so you can still show off that Australium. Weapons without an inspect animation can't do this, and stay hidden.",
+  },
+  {
+    q: "Is anything uploaded?",
+    a: "No. The tool reads your TF2 files where they are, in this browser, and the .vpk is made here too. Your choices are kept in this browser for next time.",
+  },
+  {
+    q: "Why do some weapons switch together?",
+    a: "A viewmodel is hidden in its animations, and some weapons play the same ones: Soldier's Shotgun, Reserve Shooter and Panic Attack all play the Shotgun's, for one. Weapons are grouped the way the game picks their animations, so a group is everything that has to go together.",
+  },
+  {
+    q: "Spy's watch still shows.",
+    a: "The cloak watches are drawn by models of their own, with their own animations, not by Spy's arms, so this tool can't hide them. That's why the watches aren't in Spy's list.",
+  },
+  {
+    q: "How do I install it?",
+    a: "Put modworks_viewmodels_hidden.vpk in tf/custom and restart TF2. To undo it, delete the file.",
+  },
+  {
+    q: "I also use the Viewmodel Editor or No Hands.",
+    a: "All three files replace each class's _animations.mdl, and TF2 only loads one. If you've used them in this browser, this tool offers to include their settings, so its file has everything: then remove the others. The same goes for any other mod that replaces those animations, Yttrium's included.",
+  },
+  {
+    q: "Does it work on every server?",
+    a: "Servers with sv_pure turned on can refuse custom animations, and there your viewmodels are back. Everywhere else they're hidden where you chose.",
+  },
+  {
+    q: "TF2 updated and something looks off.",
+    a: "If an update changes the animations, open the tool again and generate a new file: your choices are still here, and it reads the updated game.",
+  },
+];
+---
+
+<App
+  title="Viewmodel Hider · modworks.tf"
+  description="Competitive viewmodels in your browser: hide the TF2 viewmodels of the weapons you pick, or show them only while inspecting, previewed as the game draws them, as a .vpk for tf/custom. Works on Windows, Linux, macOS and the Steam Deck."
+  section="tools"
+  color={VIEWMODEL_HIDER.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Viewmodel Hider" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${VIEWMODEL_HIDER.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={VIEWMODEL_HIDER.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{VIEWMODEL_HIDER.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Competitive viewmodels: hide the viewmodels of the weapons you pick, or keep them for inspecting, previewed as the
+          game draws them, then download a .vpk for tf/custom. Nothing to install, so it works on any computer.
+        </p>
+      </div>
+    </div>
+
+    <ViewmodelHider client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>

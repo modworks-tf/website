@@ -8,7 +8,7 @@
  * side its details, credits, links and whatever the page adds.
  */
 import App from "../../layouts/App.astro";
-import { ArrowUpRightIcon, DownloadSimpleIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ArrowUpRightIcon, DownloadSimpleIcon } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -290,11 +290,15 @@ const countText = downloads?.count != null ? formatCount(downloads.count) : "";
                   <li>
                     <a
                       href={link.href}
-                      target="_blank"
-                      rel="noopener"
+                      target={link.href.startsWith("/") ? undefined : "_blank"}
+                      rel={link.href.startsWith("/") ? undefined : "noopener"}
                       class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/50">
                       {link.label}
-                      <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />
+                      {link.href.startsWith("/") ? (
+                        <ArrowRightIcon className="size-3.5 text-muted-foreground" />
+                      ) : (
+                        <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />
+                      )}
                     </a>
                   </li>
                 ))}

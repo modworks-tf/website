@@ -42,6 +42,14 @@ export const NO_HANDS: SiteTool = {
   icon: "hand",
 };
 
+export const VIEWMODEL_HIDER: SiteTool = {
+  name: "Viewmodel Hider",
+  description: "Competitive viewmodels: hide the viewmodels of the weapons you pick, or show them only while inspecting, on any computer.",
+  href: "/app/tools/viewmodel-hider",
+  color: "#fb923c",
+  icon: "ghost",
+};
+
 export const HITSOUND_CONVERTER: SiteTool = {
   name: "Hitsound Converter",
   description: "Turn almost any sound into a TF2 hit or kill sound: cut it, level it, hear it, and download the WAV the game plays.",
@@ -50,4 +58,20 @@ export const HITSOUND_CONVERTER: SiteTool = {
   icon: "music",
 };
 
-export const tools: SiteTool[] = [CROSSHAIR_MAKER, VIEWMODEL_EDITOR, NO_HANDS, SCOPE_REMOVER, HITSOUND_CONVERTER];
+export const CRIT_ICON_MAKER: SiteTool = {
+  name: "Crit Icon Maker",
+  description: "Swap the \"CRITICAL HIT!!!\" text for any picture or GIF, the GIF playing from the moment it pops up until it fades.",
+  href: "/app/tools/crit-icon-maker",
+  color: "#e879f9",
+  icon: "burst",
+};
+
+export const SPRAY_MAKER: SiteTool = {
+  name: "Spray Maker",
+  description: "Make any picture or GIF a spray, or a fading one that changes as players move away, previewed on a wall at any distance.",
+  href: "/app/tools/spray-maker",
+  color: "#2dd4bf",
+  icon: "spray",
+};
+
+export const tools: SiteTool[] = [CROSSHAIR_MAKER, VIEWMODEL_EDITOR, VIEWMODEL_HIDER, NO_HANDS, SCOPE_REMOVER, HITSOUND_CONVERTER, CRIT_ICON_MAKER, SPRAY_MAKER];

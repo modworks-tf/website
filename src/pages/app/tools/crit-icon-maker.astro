@@ -1,0 +1,89 @@
+---
+/** The Crit Icon Maker: any picture or GIF in place of the "CRITICAL HIT!!!" text. */
+import App from "../../../layouts/App.astro";
+import { BackButton } from "@/components/app/BackButton";
+import { GridHeading } from "@/components/app/ModuleCard";
+import { ModBadge } from "@/components/app/ModIcon";
+import { Faq } from "@/components/site/Faq";
+import { CritIconMaker } from "@/components/tools/CritIconMaker";
+import { CRIT_ICON_MAKER } from "../../../data/tools";
+
+const questions = [
+  {
+    q: "Is anything uploaded?",
+    a: "No. Your browser reads the picture, the texture and the particle file are made on this page, and when it needs your game's crit particle it reads it from your own tf folder, on your computer.",
+  },
+  {
+    q: "How does the GIF know when to start?",
+    a: "The crit text is a particle that lives for a set time. The GIF's frames go into one texture with a sprite sheet that lists each frame and how long it shows, and the particle is told to fit the whole sheet to its life. So the first frame shows the moment the crit pops up and the last just as it fades away, every time, however many crits land at once.",
+  },
+  {
+    q: "What happens with a long or short GIF?",
+    a: "By default the crit stays up exactly as long as the GIF, so it plays at its own speed, frame times and all. Set a different time and you choose: speed it up or slow it down to fit, or keep its speed and loop it (or cut it short). Anything from 0.3 to 10 seconds works.",
+  },
+  {
+    q: "Why does a GIF need my tf folder?",
+    a: "A still picture only replaces the texture. A GIF, or a change to the size, timing, fade, rise or mini-crits, also changes particles/crit.pcf, the file that says how the crit text moves. That file comes from your own game, so it always matches your version of TF2, and its other effects stay as they are.",
+  },
+  {
+    q: "Which pictures work best?",
+    a: "Ones with a see-through background, as the game's text has: a PNG or GIF with transparency. A photo works too, as a square that pops up. The texture is square, so \"Whole picture\" fits all of it with see-through edges and \"Fill the square\" crops the sides.",
+  },
+  {
+    q: "My GIF has hundreds of frames.",
+    a: "Up to 256 are kept. Longer GIFs keep every second frame (or third, and so on), each kept frame showing for as long as the ones it stands in for, so it plays for the same time. The frames share one texture of at most 2048 × 2048, so the more frames, the smaller each one: under 64 frames each is 256 pixels.",
+  },
+  {
+    q: "Do animated WebP or PNG files work?",
+    a: "They're read as still pictures: only GIFs play. Most converters turn an animated WebP or a video clip into a GIF.",
+  },
+  {
+    q: "What about mini-crits?",
+    a: "They keep the game's \"MINI CRIT!!\" unless you pick otherwise. \"My picture\" shows yours on mini-crits too, two thirds the size, as the game's are; \"Mine, tinted\" also keeps the game's yellow-to-red colouring, which works best on white or grey pictures.",
+  },
+  {
+    q: "Does it work on every server?",
+    a: "On servers that enforce sv_pure, TF2 can load its own files instead of yours, and you'll see the usual text there. It's only on your screen either way: other players see their own crit text.",
+  },
+  {
+    q: "I installed it and still see \"CRITICAL HIT!!!\".",
+    a: "Restart TF2: it reads particles when it starts. Then check that no other crit text mod is in tf/custom, as only one crit.vtf and one crit.pcf can win. If a GIF shows still, it's the particle that didn't load: make sure the .vpk has particles/crit.pcf in it.",
+  },
+  {
+    q: "What happens when TF2 updates?",
+    a: "The picture keeps working. If an update changes the crit particle, make the file again so the crit.pcf in it matches the new one.",
+  },
+  {
+    q: "How do I go back to the game's text?",
+    a: "Delete modworks_crit.vpk from tf/custom and restart TF2.",
+  },
+];
+---
+
+<App
+  title="Crit Icon Maker · modworks.tf"
+  description="Replace TF2's CRITICAL HIT!!! text with any picture or GIF. GIFs play from the moment the crit pops up until it fades, at their own speed. Previewed in the browser, downloaded as a .vpk for tf/custom."
+  section="tools"
+  color={CRIT_ICON_MAKER.color}
+  top={{ title: "Tools", href: "/app/tools", page: "Crit Icon Maker" }}>
+  <div class="flex flex-col gap-6" style={`--mod: ${CRIT_ICON_MAKER.color}`}>
+    <BackButton href="/app/tools" />
+    <div class="flex items-center gap-4">
+      <ModBadge name={CRIT_ICON_MAKER.icon} className="size-12" />
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">{CRIT_ICON_MAKER.name}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Put any picture or GIF where "CRITICAL HIT!!!" pops up. A GIF starts the moment the crit appears and ends as it
+          fades, at its own speed. See it play here, then download it for tf/custom.
+        </p>
+      </div>
+    </div>
+
+    <CritIconMaker client:load />
+
+    <section id="faq" class="flex scroll-mt-6 flex-col gap-4">
+      <GridHeading title="Questions" />
+      <Faq client:visible items={questions} />
+    </section>
+  </div>
+</App>
