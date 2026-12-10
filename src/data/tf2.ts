@@ -55,8 +55,8 @@ export interface Tf2Mod {
   };
   /**
    * Its mod page on GameBanana, by number (gamebanana.com/mods/<id>): its
-   * download count is then the page's, every file it has ever had, rather
-   * than just the one `href` downloads.
+   * downloads, every file the page has ever had, are counted too. Added to
+   * a GitHub download's; in place of a GameBanana one's, which they include.
    */
   gamebanana?: number;
   /** What the download is, where its address doesn't say (GameBanana's don't). */
@@ -280,6 +280,7 @@ export const all: Tf2Mod[] = [
     creator: "iMicro",
     version: "1.0",
     href: "https://github.com/modworks-tf/mods/releases/download/black-skybox-1.0/black_skybox.zip",
+    gamebanana: 432580,
     contains: "vpk",
     color: "#a1a1aa",
     icon: "sky",
@@ -312,8 +313,9 @@ export const all: Tf2Mod[] = [
     category: "Viewmodels",
     description: "Hides the Demoman's shield in first person, but keeps it on him in third person.",
     creator: "iMicro",
-    version: "0.5",
-    href: "https://github.com/modworks-tf/mods/releases/download/no-first-person-shields-0.5/no_first_person_shields.zip",
+    version: "1.0",
+    href: "https://github.com/modworks-tf/mods/releases/download/no-first-person-shields-1.0/no_first_person_shields.vpk",
+    gamebanana: 754301,
     color: "#f87171",
     icon: "shield",
     shots: [
@@ -358,6 +360,7 @@ export const all: Tf2Mod[] = [
     creator: "iMicro",
     version: "1.0",
     href: tracer("bignasty"),
+    gamebanana: 754286,
     card: "mods/custom-bullet-tracers/card.webp",
     choice: {
       label: "Effect",

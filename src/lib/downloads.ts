@@ -10,19 +10,28 @@
  * A GitHub count is every file of every release, so it's the mod's whole
  * life, not just its current version. Where one repository holds several
  * mods (modworks-tf/mods), only the releases tagged for this one count.
+ * A mod on both GitHub and GameBanana counts the two together.
  */
 
 /**
  * Where a count comes from, as one string, so the page can name it on an
  * element and the browser can look it up again:
  * "gh:owner/repo", "gh:owner/repo:tag-prefix-", "gb:fileId" or, for a
- * whole GameBanana mod page, "gbm:modId".
+ * whole GameBanana mod page, "gbm:modId"; several joined by "+" are their sum.
  */
 export type CountKey = string;
 
-/** The count's key for a mod: its GameBanana page if it names one, else its download link's. */
-export const countKeyFor = (item: { href?: string; gamebanana?: number }): CountKey | null =>
-  item.gamebanana ? `gbm:${item.gamebanana}` : countKeyOf(item.href);
+/**
+ * The count's key for a mod: its download link's, plus its GameBanana page's
+ * if it names one. A GameBanana file is already in its page's count, so a
+ * download from GameBanana counts just the page.
+ */
+export function countKeyFor(item: { href?: string; gamebanana?: number }): CountKey | null {
+  const own = countKeyOf(item.href);
+  if (!item.gamebanana) return own;
+  const page = `gbm:${item.gamebanana}`;
+  return own?.startsWith("gh:") ? `${own}+${page}` : page;
+}
 
 /** The count's key for a download link, or null for a site that publishes none. */
 export function countKeyOf(href?: string): CountKey | null {
@@ -42,8 +51,11 @@ export function countKeyOf(href?: string): CountKey | null {
 /** The key for every download of a repository's releases, e.g. Cryptic's. */
 export const repoKey = (repo: string): CountKey => `gh:${repo}`;
 
-/** Which site counts it, for a line of small print. */
-export const counterOf = (key: CountKey) => (key.startsWith("gb") ? "GameBanana" : "GitHub");
+/** Which site counts it, for a line of small print: "GitHub and GameBanana" for both. */
+export function counterOf(key: CountKey) {
+  const sites = new Set(key.split("+").map((part) => (part.startsWith("gb") ? "GameBanana" : "GitHub")));
+  return [...sites].sort((a, b) => (a === "GitHub" ? -1 : b === "GitHub" ? 1 : 0)).join(" and ");
+}
 
 interface GitHubRelease {
   tag_name: string;
@@ -118,7 +130,12 @@ async function fetchGameBanana(model: "File" | "Mod", id: string, { userAgent }:
  * Asks the count's site for it: null if it doesn't answer. Both sites allow
  * a page on another site to ask, so the browser uses this too.
  */
-export function fetchCount(key: CountKey, options: AskOptions = {}): Promise<number | null> {
+export async function fetchCount(key: CountKey, options: AskOptions = {}): Promise<number | null> {
+  if (key.includes("+")) {
+    // Only if every part answers: a sum missing one would go down.
+    const parts = await Promise.all(key.split("+").map((part) => fetchCount(part, options)));
+    return parts.every((part) => part !== null) ? parts.reduce<number>((sum, part) => sum + part!, 0) : null;
+  }
   const [kind, id, prefix] = key.split(":");
   const pending =
     kind === "gh" ? fetchGitHub(id, prefix, options) : fetchGameBanana(kind === "gbm" ? "Mod" : "File", id, options);
