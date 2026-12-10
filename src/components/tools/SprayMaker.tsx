@@ -703,7 +703,7 @@ function useLevels(built: Built) {
       if (!c) {
         const [w, h] = built.sizes[level]
         const data = built.levels[level][frame]
-        let rgba: Uint8ClampedArray
+        let rgba: Uint8ClampedArray<ArrayBuffer>
         if (built.format === "bgra8888") {
           rgba = new Uint8ClampedArray(data.length)
           for (let i = 0; i < data.length; i += 4) {

@@ -453,7 +453,7 @@ export function build(atlas: Atlas, look: Look, pcf: Uint8Array | null): Built {
     flags: FLAGS,
     sheet: sheet ? sheetBytes(atlas, timeline(atlas, look)) : undefined,
   })
-  const files = [
+  const files: { path: string; data: Uint8Array }[] = [
     { path: VTF_PATH, data: vtf },
     { path: VMT_PATH, data: new TextEncoder().encode(material(sheet)) },
   ]

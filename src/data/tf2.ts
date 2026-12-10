@@ -741,6 +741,12 @@ export const toolSteps = [
   },
 ];
 
+/** "A, B and C". */
+const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** Everything iMicro made, as it's listed: kept from the data so a new one is never left out. */
+const ownMods = list(all.filter((item) => item.creator === "iMicro").map((item) => item.name));
+
 export const faq = [
   {
     q: "Where do TF2 mods go?",
@@ -756,7 +762,7 @@ export const faq = [
   },
   {
     q: "Who made these?",
-    a: "Fastload, lilith, Black Skybox, No First Person Shields and Custom Bullet Tracers are made by iMicro, who runs this site. Every other mod is the work of the creator named on its card, and downloads straight from their own page.",
+    a: `${ownMods} are made by iMicro, who runs this site. Every other mod is the work of the creator named on its card, and downloads straight from their own page.`,
   },
   {
     q: "A mod stopped working after an update. What now?",

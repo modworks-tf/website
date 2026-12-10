@@ -23,6 +23,7 @@ import { getReleases, formatDate, REPO } from "../../lib/releases";
 import { countKeyFor, repoKey, formatCount } from "../../lib/downloads";
 import { getCount } from "../../lib/download-counts";
 import { cn } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 // Every mod with a file to download: counted where its site publishes a count.
 const downloadable = await Promise.all(
@@ -173,7 +174,7 @@ const cardHeader = "border-b py-4";
     </Card>
 
     <div class="flex flex-col gap-6">
-      <Card className={card} style={{ "--mod": CRYPTIC_COLOR }}>
+      <Card className={card} style={{ "--mod": CRYPTIC_COLOR } as CSSProperties}>
         <CardHeader className={cardHeader}>
           <CardTitle className="text-base font-semibold">Cryptic</CardTitle>
           <CardDescription>The latest release for Hypixel SkyBlock</CardDescription>
@@ -211,7 +212,7 @@ const cardHeader = "border-b py-4";
 
       {
         featured && (
-          <Card className={card} style={{ "--mod": featured.color }}>
+          <Card className={card} style={{ "--mod": featured.color } as CSSProperties}>
             <CardHeader className={cardHeader}>
               <CardTitle className="text-base font-semibold">Featured</CardTitle>
               <CardDescription>At the top of Modifications</CardDescription>

@@ -139,20 +139,6 @@ export function invert(m: Mat34): Mat34 {
   return out
 }
 
-/** A general 3x4 inverse, for matrices that may carry scale (poseToBone). */
-export function invertGeneral(m: Mat34): Mat34 {
-  const a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10]
-  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g
-  const det = a * A + b * B + c * C
-  const inv = 1 / det
-  const out = new Float64Array(12)
-  out[0] = A * inv; out[1] = -(b * i - c * h) * inv; out[2] = (b * f - c * e) * inv
-  out[4] = B * inv; out[5] = (a * i - c * g) * inv; out[6] = -(a * f - c * d) * inv
-  out[8] = C * inv; out[9] = -(a * h - b * g) * inv; out[10] = (a * e - b * d) * inv
-  for (let r = 0; r < 3; r++) out[r * 4 + 3] = -(out[r * 4] * m[3] + out[r * 4 + 1] * m[7] + out[r * 4 + 2] * m[11])
-  return out
-}
-
 /** QuaternionSlerp, as bone_setup blends sequences with. */
 export function slerp(p: Quat, q: Quat, t: number): Quat {
   // QuaternionAlign first: take the shorter way round.

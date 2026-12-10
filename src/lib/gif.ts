@@ -43,7 +43,7 @@ function parse(bytes: Uint8Array) {
   const height = v.getUint16(8, true)
   const packed = bytes[10]
   let at = 13
-  let global = new Uint8Array(0)
+  let global: Uint8Array = new Uint8Array(0)
   if (packed & 0x80) {
     const n = 3 << ((packed & 7) + 1)
     global = bytes.subarray(at, at + n)
@@ -196,7 +196,7 @@ function rowOrder(height: number, interlaced: boolean) {
  * `keep` picks which frames are wanted; the rest are still composed, since
  * later frames build on them, but not handed over.
  */
-export function decodeGif(bytes: Uint8Array, onFrame: (rgba: Uint8ClampedArray, index: number, delay: number) => void, keep: (index: number) => boolean = () => true) {
+export function decodeGif(bytes: Uint8Array, onFrame: (rgba: Uint8ClampedArray<ArrayBuffer>, index: number, delay: number) => void, keep: (index: number) => boolean = () => true) {
   const { width, height, blocks } = parse(bytes)
   const canvas = new Uint8ClampedArray(width * height * 4)
   let saved: Uint8ClampedArray | null = null

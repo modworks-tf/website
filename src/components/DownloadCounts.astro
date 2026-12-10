@@ -43,7 +43,8 @@
       localStorage.setItem(name, JSON.stringify({ at: Date.now(), value }));
     } catch {}
   }
-  function fresh<T>(saved: Saved<T> | null): saved is Saved<T> {
+  // Not a type guard: a saved count that's gone stale is still used when nothing answers.
+  function fresh(saved: Saved<unknown> | null) {
     return !!saved && Date.now() - saved.at < KEEP_FOR;
   }
 
@@ -56,7 +57,7 @@
   const fromSite = () =>
     (site ??= (async () => {
       const saved = read<Counts>(SITE);
-      if (fresh(saved)) return saved.value;
+      if (saved && fresh(saved)) return saved.value;
       try {
         const response = await fetch("/api/counts");
         if (response.ok && response.headers.get("content-type")?.includes("json")) {
@@ -86,7 +87,7 @@
   async function ask(key: CountKey): Promise<number | null> {
     const stored = `modworks:count:${key}`;
     const saved = read<number>(stored);
-    if (fresh(saved)) return saved.value;
+    if (saved && fresh(saved)) return saved.value;
     const value = await fetchCount(key);
     if (value === null) {
       asked.delete(key); // Asked again on the next page.

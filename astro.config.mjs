@@ -5,9 +5,10 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://astro.build/config
 // A plain static build into dist/, which Cloudflare Pages serves as it is.
-// Every page is made at build time, so no adapter is needed. React is only
-// used to render shadcn/ui components; the few that need to run in the
-// browser (the accordion, the dialog) are hydrated with client:* directives.
+// Every page is made at build time, so no adapter is needed. React draws the
+// shadcn/ui components and the tools; whatever runs in the browser (the
+// tools, the slideshows, the dialogs) is hydrated with client:* directives.
+// The download counts are the one thing asked for live: functions/api/counts.ts.
 export default defineConfig({
   site: "https://modworks.tf",
   integrations: [react()],
@@ -23,7 +24,6 @@ export default defineConfig({
         "react-dom/client",
         "react/jsx-runtime",
         "radix-ui",
-        "@phosphor-icons/react",
       ],
     },
   },

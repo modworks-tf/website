@@ -21,7 +21,7 @@ let saved: Promise<Saved> | null = null;
 const load = () =>
   (saved ??= readFile(FILE, "utf8")
     .then((text) => JSON.parse(text) as Saved)
-    .catch(() => ({})));
+    .catch((): Saved => ({})));
 
 // Many counts land at once; they're written together, one write at a time.
 let writing = Promise.resolve();

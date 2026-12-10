@@ -31,7 +31,6 @@ import {
   faMusic,
   faShieldHalved,
   faPalette,
-  faPuzzlePiece,
   faSliders,
   faWrench,
   faXmark,
@@ -78,11 +77,9 @@ function fa(definition: IconDefinition): Icon {
   }
 }
 
-export const AppWindowIcon = fa(faSliders)
 export const ArrowLeftIcon = fa(faArrowLeft)
 export const ArrowRightIcon = fa(faArrowRight)
 export const ArrowUpRightIcon = fa(faArrowUpRightFromSquare)
-export const BaseballCapIcon = fa(faHatCowboy)
 export const CaretDownIcon = fa(faChevronDown)
 export const CaretLeftIcon = fa(faChevronLeft)
 export const CaretRightIcon = fa(faChevronRight)
@@ -91,17 +88,13 @@ export const ChatsCircleIcon = fa(faComments)
 export const CheckIcon = fa(faCheck)
 export const CodeIcon = fa(faCode)
 export const CopyIcon = fa(faCopy)
-export const CrosshairIcon = fa(faCrosshairs)
 export const CubeIcon = fa(faCube)
 export const DiscordLogoIcon = fa(faDiscord)
 export const DownloadSimpleIcon = fa(faDownload)
 export const EnvelopeSimpleIcon = fa(faEnvelope)
-export const EyeSlashIcon = fa(faEyeSlash)
 export const QuestionIcon = fa(faCircleQuestion)
 export const MagnifyingGlassIcon = fa(faMagnifyingGlass)
-export const PaletteIcon = fa(faPalette)
 export const PlusIcon = fa(faPlus)
-export const PuzzlePieceIcon = fa(faPuzzlePiece)
 export const SidebarSimpleIcon = fa(faBars)
 export const SteamLogoIcon = fa(faSteam)
 export const WrenchIcon = fa(faWrench)

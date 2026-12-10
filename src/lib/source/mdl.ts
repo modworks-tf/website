@@ -270,18 +270,6 @@ export function animSection(mdl: Mdl, anim: AnimDesc, frame: number) {
   return { at: anim.offset + index, frame: local }
 }
 
-/** Every section's first mstudioanim_t, for walking all the data of an animation. */
-export function animSections(mdl: Mdl, anim: AnimDesc): number[] {
-  if (!anim.sectionframes) return anim.animblock === 0 ? [anim.offset + anim.animindex] : []
-  const count = Math.floor(anim.numframes / anim.sectionframes) + 2
-  const out: number[] = []
-  for (let s = 0; s < count; s++) {
-    const at = anim.offset + anim.sectionindex + s * 8
-    if (mdl.view.getInt32(at, true) === 0) out.push(anim.offset + mdl.view.getInt32(at + 4, true))
-  }
-  return out
-}
-
 /** ExtractAnimValue: one channel's value at a frame, before scaling. */
 export function extractAnimValue(view: DataView, at: number, frame: number): number {
   if (!at) return 0

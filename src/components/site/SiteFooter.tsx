@@ -1,7 +1,8 @@
 import { DISCORD } from "@/data/contact"
 import { Email } from "./Email"
 
-const columns = [
+/** `external` ones open in a new tab. */
+const columns: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
   {
     title: "TF2",
     links: [
