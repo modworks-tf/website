@@ -19,15 +19,15 @@ const questions = [
   },
   {
     q: "How do I install it?",
-    a: "Put modworks_viewmodels.vpk in tf/custom and restart TF2. To undo it, delete the file.",
+    a: "Put the .vpk in tf/custom and restart TF2. To undo it, delete the file. If another mod there changes the same animations, the file is named with a ! in front (!modworks_viewmodels.vpk) so the game loads it first; take out any older modworks_viewmodels.vpk.",
   },
   {
     q: "Does it work on every server?",
     a: "Servers with sv_pure turned on can refuse custom models, and there your viewmodels sit where the game puts them. Everywhere else they're where you put them.",
   },
   {
-    q: "It conflicts with another animation mod.",
-    a: "Both replace a class's _animations.mdl, and TF2 only loads one. Remove the other mod for the classes you've moved here.",
+    q: "Does it work with my other animation mods?",
+    a: "Yes. The editor reads your tf/custom folder as the game does, and where a mod there changes a class's animations (another viewmodel mod, or Fastload's), it builds on that mod's: your moves go on top and the file you make keeps them. Leave the other mod in. To build on the game's own animations instead, choose Game's own files under Your tf/custom folder. Files from No Hands and the Viewmodel Hider aren't built on: those tools can carry your positions instead.",
   },
   {
     q: "TF2 updated and my viewmodels look off.",

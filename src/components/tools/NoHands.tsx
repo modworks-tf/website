@@ -8,6 +8,7 @@ import type { Mat34 } from "@/lib/source/math"
 import type { SeqDesc } from "@/lib/source/mdl"
 import { CLASSES, type TfClass, type TfWeapon } from "@/lib/source/tf-items"
 import { armsBones, heldPart, mergedBones, sequencePose, skin, viewmodelFov, viewPlacement, type LoadedModel } from "@/lib/source/viewmodel"
+import { CLASS_NAMES, CustomFolder, rivalNote } from "./viewmodel/CustomFolder"
 import { HandsSession, heldGroups, hidesAny, keepsHands, movesClass, UNTOUCHED, type ClassHands, type HandsSettings } from "./hands/session"
 import { ViewmodelRenderer, type PreviewRenderer } from "./viewmodel/renderer"
 import { isZero, placementMatrix, ZERO, type ClassData, type Placement, type Settings as ViewmodelSettings } from "./viewmodel/session"
@@ -23,17 +24,6 @@ import { SoftwareRenderer } from "./viewmodel/software"
 const STORE = "modworks:nohands"
 /** Where the Viewmodel Editor keeps its settings, which this file can carry too. */
 const VIEWMODEL_STORE = "modworks:viewmodels"
-const CLASS_NAMES: Record<TfClass, string> = {
-  scout: "Scout",
-  soldier: "Soldier",
-  pyro: "Pyro",
-  demoman: "Demoman",
-  heavy: "Heavy",
-  engineer: "Engineer",
-  medic: "Medic",
-  sniper: "Sniper",
-  spy: "Spy",
-}
 const ASPECTS = [
   { label: "4:3", value: 4 / 3 },
   { label: "16:10", value: 16 / 10 },
@@ -79,6 +69,8 @@ export function NoHands() {
   const [preview, setPreview] = React.useState<Preview>(PREVIEW)
   const [moves, setMoves] = React.useState<ViewmodelSettings | null>(null)
   const [includeMoves, setIncludeMoves] = React.useState(true)
+  /** Whether the mods in tf/custom are built on, as the game would load them, or left out. */
+  const [useCustom, setUseCustom] = React.useState(true)
   const [applying, setApplying] = React.useState(false)
   const [generating, setGenerating] = React.useState(false)
   const [generated, setGenerated] = React.useState<string | null>(null)
@@ -95,6 +87,7 @@ export function NoHands() {
         setSettings(saved.settings ?? {})
         setPreview({ ...PREVIEW, ...saved.preview })
         if (typeof saved.includeMoves === "boolean") setIncludeMoves(saved.includeMoves)
+        if (saved.custom === false) setUseCustom(false)
       }
     } catch {}
     setMoves(readViewmodelSettings())
@@ -102,9 +95,16 @@ export function NoHands() {
 
   React.useEffect(() => {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ settings, preview, includeMoves }))
+      localStorage.setItem(STORE, JSON.stringify({ settings, preview, includeMoves, custom: useCustom }))
     } catch {}
-  }, [settings, preview, includeMoves])
+  }, [settings, preview, includeMoves, useCustom])
+
+  function chooseCustom(on: boolean) {
+    session?.setCustom(on)
+    setUseCustom(on)
+    setLoaded({})
+    setGenerated(null)
+  }
 
   async function openLookup(lookup: FileLookup | null) {
     if (!lookup) {
@@ -114,6 +114,7 @@ export function NoHands() {
     setStatus({ kind: "loading", text: "Reading your game files…" })
     try {
       const next = await HandsSession.open(lookup)
+      next.setCustom(useCustom)
       setSession(next)
       setStatus({ kind: "ready" })
     } catch (error) {
@@ -143,11 +144,16 @@ export function NoHands() {
         setLoaded((all) => ({ ...all, [cls]: data }))
         setStatus({ kind: "ready" })
       })
-      .catch((error) => live && setStatus({ kind: "error", text: (error as Error).message }))
+      .catch((error) => {
+        if (!live) return
+        const text = (error as Error).message
+        // A broken mod in tf/custom shouldn't leave the class unusable.
+        setStatus({ kind: "error", text: session.vm.game.customOn ? `${text}. One of your mods in tf/custom may be the cause: try the game's own files.` : text })
+      })
     return () => {
       live = false
     }
-  }, [session, cls, preview.team])
+  }, [session, cls, preview.team, useCustom])
 
   React.useEffect(() => setShownId(null), [cls])
 
@@ -176,7 +182,7 @@ export function NoHands() {
     return () => {
       live = false
     }
-  }, [session, weapon, preview.team])
+  }, [session, weapon, preview.team, useCustom])
 
   const classHands: ClassHands = settings[cls] ?? UNTOUCHED
   const groupKeeps = group ? keepsHands(classHands, group.id) : classHands.all
@@ -300,7 +306,7 @@ export function NoHands() {
     if (!session) return
     setGenerating(true)
     try {
-      const { vpk, hidden, moved } = await session.generate(settings, carried)
+      const { vpk, hidden, moved, classes, name } = await session.generate(settings, carried)
       if (!hidden.length && !moved.length) {
         setGenerated("Every weapon keeps its hands, so there's nothing to make.")
         return
@@ -308,7 +314,7 @@ export function NoHands() {
       const url = URL.createObjectURL(new Blob([vpk as BlobPart], { type: "application/octet-stream" }))
       const a = document.createElement("a")
       a.href = url
-      a.download = "modworks_nohands.vpk"
+      a.download = name
       a.style.display = "none"
       document.body.append(a)
       a.click()
@@ -317,7 +323,7 @@ export function NoHands() {
       const parts = []
       if (hidden.length) parts.push(`Hides hands on the ${hidden.map((c) => CLASS_NAMES[c]).join(", ")}.`)
       if (moved.length) parts.push(`Carries your viewmodel positions for the ${moved.map((c) => CLASS_NAMES[c]).join(", ")}.`)
-      setGenerated(parts.join(" "))
+      setGenerated(parts.join(" ") + rivalNote(session.vm, classes, useCustom))
     } catch (error) {
       setGenerated(`Couldn't make it: ${(error as Error).message}`)
     } finally {
@@ -565,6 +571,8 @@ export function NoHands() {
           </div>
         </section>
 
+        <CustomFolder session={session.vm} cls={cls} useCustom={useCustom} onChange={chooseCustom} />
+
         <section className="flex flex-col gap-3 rounded-lg bg-card p-4 ring-1 ring-border">
           <p className={label}>Generate</p>
           {moves && (
@@ -581,8 +589,8 @@ export function NoHands() {
               <span>
                 Include my Viewmodel Editor positions
                 <span className="mt-0.5 block text-xs/relaxed text-muted-foreground">
-                  Both files replace the same animations and TF2 only loads one, so this file can carry both. Then remove
-                  modworks_viewmodels.vpk.
+                  Both files replace the same animations and TF2 only loads one, so this file can carry both. Then take
+                  your Viewmodel Editor .vpk out of tf/custom.
                 </span>
               </span>
             </label>
@@ -593,7 +601,14 @@ export function NoHands() {
             disabled={generating}
           >
             <DownloadSimpleIcon />
-            {generating ? "Generating…" : "Generate modworks_nohands.vpk"}
+            <span className="truncate">
+              {generating
+                ? "Generating…"
+                : `Generate ${session.vm.fileName(
+                    CLASSES.filter((c) => hidesAny(settings[c] ?? UNTOUCHED, loaded[c] ?? null) || movesClass(carried?.[c])),
+                    "modworks_nohands.vpk"
+                  )}`}
+            </span>
           </Button>
           <p className="text-xs/relaxed text-muted-foreground">
             {(() => {

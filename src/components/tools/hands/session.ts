@@ -9,8 +9,7 @@ import { handsRig, hideHands, type HandsRig } from "@/lib/source/hands"
 import { parseMdl, type SeqDesc } from "@/lib/source/mdl"
 import { patchPoses } from "@/lib/source/patch"
 import { armsName, CLASSES, type TfClass, type WeaponGroup } from "@/lib/source/tf-items"
-import { writeVpk } from "@/lib/source/vpk"
-import { isZero, Session, type ClassData, type ClassSettings, type Settings as ViewmodelSettings } from "../viewmodel/session"
+import { animationsPath, isZero, MARKERS, packVpk, Session, type ClassData, type ClassSettings, type Settings as ViewmodelSettings } from "../viewmodel/session"
 
 /** A class's choices: true keeps the hands. */
 export interface ClassHands {
@@ -63,6 +62,12 @@ export class HandsSession {
     return new HandsSession(await Session.open(lookup))
   }
 
+  /** As the Viewmodel Editor's: tf/custom's mods built on, or the game's own files only. */
+  setCustom(on: boolean) {
+    this.vm.setCustom(on)
+    this.rigs.clear()
+  }
+
   rig(cls: TfClass): Promise<HandsRig> {
     let hit = this.rigs.get(cls)
     if (!hit) {
@@ -98,22 +103,24 @@ export class HandsSession {
     return patchPoses(base, (anim) => (keep.get(anim.index) === false ? (pose) => hideHands(rig, pose) : null))
   }
 
-  /** Every class with something to change, packed into one .vpk for tf/custom. */
+  /** Every class with something to change, packed into one .vpk for tf/custom, with its name. */
   async generate(
     settings: HandsSettings,
     moves: ViewmodelSettings | null
-  ): Promise<{ vpk: Uint8Array; hidden: TfClass[]; moved: TfClass[] }> {
+  ): Promise<{ vpk: Uint8Array; hidden: TfClass[]; moved: TfClass[]; classes: TfClass[]; name: string }> {
     const files: { path: string; data: Uint8Array }[] = []
     const hidden: TfClass[] = []
     const moved: TfClass[] = []
+    const classes: TfClass[] = []
     for (const cls of CLASSES) {
       const hands = settings[cls] ?? UNTOUCHED
       const data = await this.patchClass(cls, hands, moves?.[cls])
       if (!data) continue
-      files.push({ path: `models/weapons/c_models/c_${armsName(cls)}_animations.mdl`, data })
+      files.push({ path: animationsPath(cls), data })
+      classes.push(cls)
       if (hidesAny(hands, await this.vm.loadClass(cls, 0))) hidden.push(cls)
       if (movesClass(moves?.[cls])) moved.push(cls)
     }
-    return { vpk: writeVpk(files), hidden, moved }
+    return { vpk: packVpk(files, MARKERS.hands, "No Hands"), hidden, moved, classes, name: this.vm.fileName(classes, "modworks_nohands.vpk") }
   }
 }

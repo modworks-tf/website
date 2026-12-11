@@ -31,11 +31,15 @@ const questions = [
   },
   {
     q: "How do I install it?",
-    a: "Put modworks_nohands.vpk in tf/custom and restart TF2. To undo it, delete the file.",
+    a: "Put the .vpk in tf/custom and restart TF2. To undo it, delete the file. If another mod there changes the same animations, the file is named with a ! in front (!modworks_nohands.vpk) so the game loads it first; take out any older modworks_nohands.vpk.",
   },
   {
     q: "I also use the Viewmodel Editor.",
-    a: "Both files replace each class's _animations.mdl, and TF2 only loads one. If you've moved viewmodels in the editor in this browser, this tool offers to include those positions, so its file has both: then remove modworks_viewmodels.vpk. The same goes for any other mod that replaces those animations.",
+    a: "Both files replace each class's _animations.mdl, and TF2 only loads one. If you've moved viewmodels in the editor in this browser, this tool offers to include those positions, so its file has both: then take the editor's .vpk out of tf/custom.",
+  },
+  {
+    q: "Does it work with my other animation mods?",
+    a: "Yes. The tool reads your tf/custom folder as the game does, and where a mod there changes a class's animations, it builds on that mod's: the hands go from those, and the file you make keeps them. Leave the other mod in. To build on the game's own animations instead, choose Game's own files under Your tf/custom folder.",
   },
   {
     q: "Does it work on every server?",

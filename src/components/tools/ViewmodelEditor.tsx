@@ -9,6 +9,7 @@ import { CLASSES, type TfClass, type TfWeapon } from "@/lib/source/tf-items"
 import { armsBones, heldPart, mergedBones, sequencePose, skin, viewmodelFov, viewPlacement, type LoadedModel } from "@/lib/source/viewmodel"
 import { ViewmodelRenderer, type PreviewRenderer } from "./viewmodel/renderer"
 import { SoftwareRenderer } from "./viewmodel/software"
+import { CLASS_NAMES, CustomFolder, rivalNote } from "./viewmodel/CustomFolder"
 import { isZero, placementMatrix, Session, ZERO, type ClassData, type ClassSettings, type Placement, type Settings } from "./viewmodel/session"
 
 /**
@@ -20,17 +21,6 @@ import { isZero, placementMatrix, Session, ZERO, type ClassData, type ClassSetti
  */
 
 const STORE = "modworks:viewmodels"
-const CLASS_NAMES: Record<TfClass, string> = {
-  scout: "Scout",
-  soldier: "Soldier",
-  pyro: "Pyro",
-  demoman: "Demoman",
-  heavy: "Heavy",
-  engineer: "Engineer",
-  medic: "Medic",
-  sniper: "Sniper",
-  spy: "Spy",
-}
 const ASPECTS = [
   { label: "4:3", value: 4 / 3 },
   { label: "16:10", value: 16 / 10 },
@@ -58,13 +48,13 @@ interface Preview {
 
 const PREVIEW: Preview = { fov: 54, aspect: 16 / 9, flip: false, minimal: false, team: 0, size: 70 }
 
-function loadSettings(): { settings: Settings; preview: Preview } {
+function loadSettings(): { settings: Settings; preview: Preview; custom: boolean } {
   const preview: Preview = { ...PREVIEW }
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? "null")
-    if (saved) return { settings: saved.settings ?? {}, preview: { ...preview, ...saved.preview } }
+    if (saved) return { settings: saved.settings ?? {}, preview: { ...preview, ...saved.preview }, custom: saved.custom !== false }
   } catch {}
-  return { settings: {}, preview }
+  return { settings: {}, preview, custom: true }
 }
 
 type Status = { kind: "idle" } | { kind: "loading"; text: string } | { kind: "error"; text: string } | { kind: "ready" }
@@ -88,6 +78,8 @@ export function ViewmodelEditor() {
   const [generating, setGenerating] = React.useState(false)
   const [generated, setGenerated] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
+  /** Whether the mods in tf/custom are built on, as the game would load them, or left out. */
+  const [useCustom, setUseCustom] = React.useState(true)
 
   const canvas = React.useRef<HTMLCanvasElement>(null)
   const renderer = React.useRef<PreviewRenderer | null>(null)
@@ -98,13 +90,20 @@ export function ViewmodelEditor() {
     const saved = loadSettings()
     setSettings(saved.settings)
     setPreview(saved.preview)
+    setUseCustom(saved.custom)
   }, [])
 
   React.useEffect(() => {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ settings, preview }))
+      localStorage.setItem(STORE, JSON.stringify({ settings, preview, custom: useCustom }))
     } catch {}
-  }, [settings, preview])
+  }, [settings, preview, useCustom])
+
+  function chooseCustom(on: boolean) {
+    session?.setCustom(on)
+    setUseCustom(on)
+    setGenerated(null)
+  }
 
   async function openLookup(lookup: FileLookup | null) {
     if (!lookup) {
@@ -114,6 +113,7 @@ export function ViewmodelEditor() {
     setStatus({ kind: "loading", text: "Reading your game files…" })
     try {
       const next = await Session.open(lookup)
+      next.setCustom(useCustom)
       setSession(next)
       setStatus({ kind: "ready" })
     } catch (error) {
@@ -142,11 +142,16 @@ export function ViewmodelEditor() {
         setClassData(data)
         setStatus({ kind: "ready" })
       })
-      .catch((error) => live && setStatus({ kind: "error", text: (error as Error).message }))
+      .catch((error) => {
+        if (!live) return
+        const text = (error as Error).message
+        // A broken mod in tf/custom shouldn't leave the class unusable.
+        setStatus({ kind: "error", text: session.game.customOn ? `${text}. One of your mods in tf/custom may be the cause: try the game's own files.` : text })
+      })
     return () => {
       live = false
     }
-  }, [session, cls, preview.team])
+  }, [session, cls, preview.team, useCustom])
 
   // A new class starts on "all weapons", showing its first group.
   React.useEffect(() => {
@@ -176,7 +181,7 @@ export function ViewmodelEditor() {
     return () => {
       live = false
     }
-  }, [session, weapon, preview.team])
+  }, [session, weapon, preview.team, useCustom])
 
   const classSettings: ClassSettings = settings[cls] ?? { all: ZERO, groups: {} }
   const ownSettings = target !== "all" ? classSettings.groups[target] : undefined
@@ -332,7 +337,7 @@ export function ViewmodelEditor() {
     if (!session) return
     setGenerating(true)
     try {
-      const { vpk, classes } = await session.generate(settings)
+      const { vpk, classes, name } = await session.generate(settings)
       if (!classes.length) {
         setGenerated("Nothing's moved yet: every class is where the game puts it.")
         return
@@ -340,13 +345,13 @@ export function ViewmodelEditor() {
       const url = URL.createObjectURL(new Blob([vpk as BlobPart], { type: "application/octet-stream" }))
       const a = document.createElement("a")
       a.href = url
-      a.download = "modworks_viewmodels.vpk"
+      a.download = name
       a.style.display = "none"
       document.body.append(a)
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setGenerated(`Moved the ${classes.map((c) => CLASS_NAMES[c]).join(", ")}.`)
+      setGenerated(`Moved the ${classes.map((c) => CLASS_NAMES[c]).join(", ")}.` + rivalNote(session, classes, useCustom))
     } catch (error) {
       setGenerated(`Couldn't make it: ${(error as Error).message}`)
     } finally {
@@ -367,6 +372,7 @@ export function ViewmodelEditor() {
     const s = settings[c]
     return s && (!isZero(s.all) || Object.values(s.groups).some((p) => !isZero(p)))
   })
+  const fileName = session?.fileName(changedClasses) ?? "modworks_viewmodels.vpk"
 
   const label = "text-xs font-medium text-[#74747c]"
   const segment = (active: boolean) =>
@@ -388,7 +394,8 @@ export function ViewmodelEditor() {
           <h2 className="text-base font-semibold">Open your Team Fortress 2 folder</h2>
           <p className="text-sm/relaxed text-muted-foreground">
             The editor reads the viewmodels, weapons and animations from your own copy of the game, so the preview is the real
-            thing and the file it makes matches your version. Everything stays in this browser: nothing is uploaded.
+            thing and the file it makes matches your version. Mods in your <code>tf/custom</code> folder that change them are
+            built on too, as the game loads them. Everything stays in this browser: nothing is uploaded.
           </p>
           <p className="text-sm/relaxed text-muted-foreground">
             Pick the <code>tf</code> folder, usually{" "}
@@ -675,6 +682,8 @@ export function ViewmodelEditor() {
           </div>
         </section>
 
+        <CustomFolder session={session} cls={cls} useCustom={useCustom} onChange={chooseCustom} />
+
         <section className="flex flex-col gap-3 rounded-lg bg-card p-4 ring-1 ring-border">
           <p className={label}>Generate</p>
           <Button
@@ -683,7 +692,7 @@ export function ViewmodelEditor() {
             disabled={generating || !changedClasses.length}
           >
             <DownloadSimpleIcon />
-            {generating ? "Generating…" : "Generate modworks_viewmodels.vpk"}
+            <span className="truncate">{generating ? "Generating…" : `Generate ${fileName}`}</span>
           </Button>
           <p className="text-xs/relaxed text-muted-foreground">
             {changedClasses.length

@@ -20,10 +20,9 @@ import type { FileLookup } from "@/lib/source/game"
 import { angleMatrix, type Mat34 } from "@/lib/source/math"
 import { parseMdl, type SeqDesc } from "@/lib/source/mdl"
 import { patchAnimations } from "@/lib/source/patch"
-import { armsName, CLASSES, type TfClass } from "@/lib/source/tf-items"
-import { writeVpk } from "@/lib/source/vpk"
+import { CLASSES, type TfClass } from "@/lib/source/tf-items"
 import { HandsSession, hidesAny as handsHideAny, UNTOUCHED as HANDS_UNTOUCHED, type ClassHands, type HandsSettings } from "../hands/session"
-import type { Settings as ViewmodelSettings } from "../viewmodel/session"
+import { animationsPath, MARKERS, packVpk, type Settings as ViewmodelSettings } from "../viewmodel/session"
 
 export { heldGroups } from "../hands/session"
 
@@ -83,6 +82,11 @@ export class HiderSession {
     return new HiderSession(await HandsSession.open(lookup))
   }
 
+  /** As the Viewmodel Editor's: tf/custom's mods built on, or the game's own files only. */
+  setCustom(on: boolean) {
+    this.hands.setCustom(on)
+  }
+
   /**
    * The class's _animations.mdl with its chosen viewmodels hidden, after the
    * No Hands choices and Viewmodel Editor positions when they're given;
@@ -104,12 +108,12 @@ export class HiderSession {
     return patchAnimations(base ? parseMdl(base) : data.anims, (anim) => (hidden.get(anim.index) ? HIDDEN_ROOT : null))
   }
 
-  /** Every class with something to change, packed into one .vpk for tf/custom. */
+  /** Every class with something to change, packed into one .vpk for tf/custom, with its name. */
   async generate(
     settings: HiderSettings,
     hands: HandsSettings | null,
     moves: ViewmodelSettings | null
-  ): Promise<{ vpk: Uint8Array; hidden: TfClass[]; carried: TfClass[] }> {
+  ): Promise<{ vpk: Uint8Array; hidden: TfClass[]; carried: TfClass[]; name: string }> {
     const files: { path: string; data: Uint8Array }[] = []
     const hidden: TfClass[] = []
     const carried: TfClass[] = []
@@ -118,10 +122,11 @@ export class HiderSession {
       // A class No Hands was never told about loses its hands there, so it does here too.
       const data = await this.patchClass(cls, choice, hands ? (hands[cls] ?? HANDS_UNTOUCHED) : undefined, moves?.[cls])
       if (!data) continue
-      files.push({ path: `models/weapons/c_models/c_${armsName(cls)}_animations.mdl`, data })
+      files.push({ path: animationsPath(cls), data })
       if (hidesAny(choice)) hidden.push(cls)
       else carried.push(cls)
     }
-    return { vpk: writeVpk(files), hidden, carried }
+    const name = this.vm.fileName([...hidden, ...carried], "modworks_viewmodels_hidden.vpk")
+    return { vpk: packVpk(files, MARKERS.hider, "Viewmodel Hider"), hidden, carried, name }
   }
 }

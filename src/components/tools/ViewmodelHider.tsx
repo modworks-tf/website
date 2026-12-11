@@ -8,6 +8,7 @@ import { concat, type Mat34 } from "@/lib/source/math"
 import type { SeqDesc } from "@/lib/source/mdl"
 import { CLASSES, type TfClass, type TfWeapon } from "@/lib/source/tf-items"
 import { armsBones, heldPart, mergedBones, sequencePose, skin, viewmodelFov, viewPlacement, type LoadedModel } from "@/lib/source/viewmodel"
+import { CLASS_NAMES, CustomFolder, rivalNote } from "./viewmodel/CustomFolder"
 import { keepsHands, movesClass, UNTOUCHED as HANDS_UNTOUCHED, type HandsSettings } from "./hands/session"
 import { heldGroups, HIDDEN_ROOT, hides, HiderSession, hidesAny, isInspect, modeOf, MODES, UNTOUCHED, type ClassChoice, type HiderSettings, type Mode } from "./hider/session"
 import { ViewmodelRenderer, type PreviewRenderer } from "./viewmodel/renderer"
@@ -26,17 +27,6 @@ const STORE = "modworks:hider"
 /** Where the Viewmodel Editor and No Hands keep their settings, which this file can carry too. */
 const VIEWMODEL_STORE = "modworks:viewmodels"
 const HANDS_STORE = "modworks:nohands"
-const CLASS_NAMES: Record<TfClass, string> = {
-  scout: "Scout",
-  soldier: "Soldier",
-  pyro: "Pyro",
-  demoman: "Demoman",
-  heavy: "Heavy",
-  engineer: "Engineer",
-  medic: "Medic",
-  sniper: "Sniper",
-  spy: "Spy",
-}
 const ASPECTS = [
   { label: "4:3", value: 4 / 3 },
   { label: "16:10", value: 16 / 10 },
@@ -77,6 +67,8 @@ export function ViewmodelHider() {
   const [settings, setSettings] = React.useState<HiderSettings>({})
   const [preview, setPreview] = React.useState<Preview>(PREVIEW)
   const [moves, setMoves] = React.useState<ViewmodelSettings | null>(null)
+  /** Whether the mods in tf/custom are built on, as the game would load them, or left out. */
+  const [useCustom, setUseCustom] = React.useState(true)
   const [hands, setHands] = React.useState<HandsSettings | null>(null)
   const [includeMoves, setIncludeMoves] = React.useState(true)
   const [includeHands, setIncludeHands] = React.useState(false)
@@ -97,6 +89,7 @@ export function ViewmodelHider() {
         setPreview({ ...PREVIEW, ...saved.preview })
         if (typeof saved.includeMoves === "boolean") setIncludeMoves(saved.includeMoves)
         if (typeof saved.includeHands === "boolean") setIncludeHands(saved.includeHands)
+        if (saved.custom === false) setUseCustom(false)
       }
     } catch {}
     const vm = readStored<ViewmodelSettings>(VIEWMODEL_STORE)
@@ -106,9 +99,15 @@ export function ViewmodelHider() {
 
   React.useEffect(() => {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ settings, preview, includeMoves, includeHands }))
+      localStorage.setItem(STORE, JSON.stringify({ settings, preview, includeMoves, includeHands, custom: useCustom }))
     } catch {}
-  }, [settings, preview, includeMoves, includeHands])
+  }, [settings, preview, includeMoves, includeHands, useCustom])
+
+  function chooseCustom(on: boolean) {
+    session?.setCustom(on)
+    setUseCustom(on)
+    setGenerated(null)
+  }
 
   async function openLookup(lookup: FileLookup | null) {
     if (!lookup) {
@@ -118,6 +117,7 @@ export function ViewmodelHider() {
     setStatus({ kind: "loading", text: "Reading your game files…" })
     try {
       const next = await HiderSession.open(lookup)
+      next.setCustom(useCustom)
       setSession(next)
       setStatus({ kind: "ready" })
     } catch (error) {
@@ -149,11 +149,16 @@ export function ViewmodelHider() {
         setRig(r)
         setStatus({ kind: "ready" })
       })
-      .catch((error) => live && setStatus({ kind: "error", text: (error as Error).message }))
+      .catch((error) => {
+        if (!live) return
+        const text = (error as Error).message
+        // A broken mod in tf/custom shouldn't leave the class unusable.
+        setStatus({ kind: "error", text: session.vm.game.customOn ? `${text}. One of your mods in tf/custom may be the cause: try the game's own files.` : text })
+      })
     return () => {
       live = false
     }
-  }, [session, cls, preview.team, !!carriedHands])
+  }, [session, cls, preview.team, !!carriedHands, useCustom])
 
   React.useEffect(() => setShownId(null), [cls])
 
@@ -182,7 +187,7 @@ export function ViewmodelHider() {
     return () => {
       live = false
     }
-  }, [session, weapon, preview.team])
+  }, [session, weapon, preview.team, useCustom])
 
   const choice: ClassChoice = settings[cls] ?? UNTOUCHED
   const groupMode: Mode = group ? modeOf(choice, group.id) : choice.all
@@ -307,7 +312,7 @@ export function ViewmodelHider() {
     if (!session) return
     setGenerating(true)
     try {
-      const { vpk, hidden, carried } = await session.generate(settings, carriedHands, carriedMoves)
+      const { vpk, hidden, carried, name } = await session.generate(settings, carriedHands, carriedMoves)
       if (!hidden.length && !carried.length) {
         setGenerated("Every viewmodel is shown, so there's nothing to make.")
         return
@@ -315,7 +320,7 @@ export function ViewmodelHider() {
       const url = URL.createObjectURL(new Blob([vpk as BlobPart], { type: "application/octet-stream" }))
       const a = document.createElement("a")
       a.href = url
-      a.download = "modworks_viewmodels_hidden.vpk"
+      a.download = name
       a.style.display = "none"
       document.body.append(a)
       a.click()
@@ -324,7 +329,7 @@ export function ViewmodelHider() {
       const parts = []
       if (hidden.length) parts.push(`Hides viewmodels on the ${hidden.map((c) => CLASS_NAMES[c]).join(", ")}.`)
       if (carried.length) parts.push(`Carries your other settings for the ${carried.map((c) => CLASS_NAMES[c]).join(", ")}.`)
-      setGenerated(parts.join(" "))
+      setGenerated(parts.join(" ") + rivalNote(session.vm, [...hidden, ...carried], useCustom))
     } catch (error) {
       setGenerated(`Couldn't make it: ${(error as Error).message}`)
     } finally {
@@ -583,6 +588,8 @@ export function ViewmodelHider() {
           </div>
         </section>
 
+        <CustomFolder session={session.vm} cls={cls} useCustom={useCustom} onChange={chooseCustom} />
+
         <section className="flex flex-col gap-3 rounded-lg bg-card p-4 ring-1 ring-border">
           <p className={label}>Generate</p>
           {moves && (
@@ -593,7 +600,7 @@ export function ViewmodelHider() {
                 setGenerated(null)
               }}
               title="Include my Viewmodel Editor positions"
-              note="Then remove modworks_viewmodels.vpk."
+              note="Then take your Viewmodel Editor .vpk out of tf/custom."
             />
           )}
           {hands && (
@@ -604,7 +611,7 @@ export function ViewmodelHider() {
                 setGenerated(null)
               }}
               title="Include my No Hands choices"
-              note="Hides hands where your No Hands file does. Then remove modworks_nohands.vpk."
+              note="Hides hands where your No Hands file does. Then take your No Hands .vpk out of tf/custom."
             />
           )}
           {(moves || hands) && (
@@ -618,13 +625,20 @@ export function ViewmodelHider() {
             disabled={generating}
           >
             <DownloadSimpleIcon />
-            {generating ? "Generating…" : "Generate the .vpk"}
+            <span className="truncate">
+              {generating
+                ? "Generating…"
+                : `Generate ${session.vm.fileName(
+                    CLASSES.filter((c) => hidesAny(settings[c] ?? UNTOUCHED) || !!carriedHands || movesClass(carriedMoves?.[c])),
+                    "modworks_viewmodels_hidden.vpk"
+                  )}`}
+            </span>
           </Button>
           <p className="text-xs/relaxed text-muted-foreground">
             {(() => {
               const hiding = CLASSES.filter((c) => hidesAny(settings[c] ?? UNTOUCHED))
               return hiding.length
-                ? `Hides viewmodels on the ${hiding.map((c) => CLASS_NAMES[c]).join(", ")}. Put modworks_viewmodels_hidden.vpk in tf/custom and restart TF2.`
+                ? `Hides viewmodels on the ${hiding.map((c) => CLASS_NAMES[c]).join(", ")}. Put the file in tf/custom and restart TF2.`
                 : "Every viewmodel is shown. Hide something first."
             })()}
           </p>

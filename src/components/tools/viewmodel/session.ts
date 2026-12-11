@@ -3,7 +3,7 @@
  * each class's weapons play, and turning settings into a .vpk.
  */
 
-import { GameFiles, type FileLookup } from "@/lib/source/game"
+import { GameFiles, type CustomMod, type FileLookup } from "@/lib/source/game"
 import { iceDecrypt, TF_WEAPON_SCRIPT_KEY } from "@/lib/source/ice"
 import { decodeText, kvBlock, kvString, parseKeyValues } from "@/lib/source/keyvalues"
 import { angleMatrix, concat, identity, type Mat34, type Vec3 } from "@/lib/source/math"
@@ -34,6 +34,30 @@ export interface ClassSettings {
 
 export type Settings = Partial<Record<TfClass, ClassSettings>>
 
+/** Where a class's animations live; what the editor rewrites. */
+export const animationsPath = (cls: TfClass) => `models/weapons/c_models/c_${armsName(cls)}_animations.mdl`
+
+/**
+ * Put in every .vpk the Viewmodel Editor, No Hands and the Viewmodel Hider
+ * make, so they know theirs in tf/custom. None of them builds on those:
+ * each file is made again from its tool's settings, and the tools carry
+ * each other's settings instead, so building on one would do its changes
+ * twice (and the editor would be moving weapons the Hider has hidden).
+ */
+export const MARKERS = {
+  editor: "modworks/viewmodel_editor.txt",
+  hands: "modworks/no_hands.txt",
+  hider: "modworks/viewmodel_hider.txt",
+} as const
+/** Their files from before the markers, by the names they download as. */
+const OWN_NAME = /^!*modworks_(viewmodels|viewmodels_hidden|nohands)( ?\(\d+\))?\.vpk$/i
+const isOurs = (mod: CustomMod) => Object.values(MARKERS).some((m) => mod.has(m)) || OWN_NAME.test(mod.name)
+
+/** A tool's .vpk: its files and its marker. */
+export function packVpk(files: { path: string; data: Uint8Array }[], marker: string, tool: string) {
+  return writeVpk([...files, { path: marker, data: new TextEncoder().encode(`Made with the modworks.tf ${tool}.\n`) }])
+}
+
 export const isZero = (p: Placement) => Object.values(p).every((v) => Math.abs(v) < 1e-6)
 
 /**
@@ -60,20 +84,79 @@ export class Session {
   private scriptTypes = new Map<string, Promise<string>>()
   private classes = new Map<string, Promise<ClassData>>()
   private weapons = new Map<string, Promise<LoadedModel | null>>()
+  /**
+   * Classes whose animations a mod in tf/custom splits across files of
+   * their own (an _animations.mdl that only $includemodel's one per
+   * weapon): those can't be rewritten, so the class is built on the game's
+   * own animations instead, and the file made replaces the mod's.
+   */
+  private split = new Map<TfClass, CustomMod>()
 
   private constructor(game: GameFiles, schema: WeaponSchema) {
     this.game = game
     this.schema = schema
   }
 
+  private async findSplit() {
+    await Promise.all(
+      CLASSES.map(async (cls) => {
+        const mod = this.game.provider(animationsPath(cls))
+        const bytes = mod && (await mod.read(animationsPath(cls)))
+        if (mod && bytes && includedModels(bytes) > 0) this.split.set(cls, mod)
+      })
+    )
+  }
+
   static async open(lookup: FileLookup) {
-    const game = await GameFiles.open(lookup)
+    const game = await GameFiles.open(lookup, { custom: (mod) => !isOurs(mod) })
     const itemsGame = (await game.readLoose("scripts/items/items_game.txt")) ?? (await game.read("scripts/items/items_game.txt"))
     if (!itemsGame) throw new Error("Couldn't find scripts/items/items_game.txt")
     const english = (await game.readLoose("resource/tf_english.txt")) ?? (await game.read("resource/tf_english.txt"))
     const tokens = english ? kvBlock(kvBlock(parseKeyValues(decodeText(english), { escapes: true }), "lang"), "tokens") : undefined
     const schema = readSchema(decodeText(itemsGame), (token) => kvString(tokens, token.slice(1)) ?? null)
-    return new Session(game, schema)
+    const session = new Session(game, schema)
+    await session.findSplit()
+    return session
+  }
+
+  /**
+   * Whether weapons, textures and above all animations come from the mods
+   * in tf/custom first, as in game, or from the game's own files only.
+   * Changing it starts every class and weapon afresh.
+   */
+  setCustom(on: boolean) {
+    this.game.setCustom(on)
+    this.classes.clear()
+    this.weapons.clear()
+    this.scriptTypes.clear()
+  }
+
+  /** The mod in tf/custom whose animations a class is built on, or null for the game's own. */
+  animationsFrom(cls: TfClass): CustomMod | null {
+    return this.split.has(cls) ? null : this.game.from(animationsPath(cls))
+  }
+
+  /** The mod in tf/custom whose animations for the class are split across files, so can't be built on; null if none. */
+  splitFrom(cls: TfClass): CustomMod | null {
+    return this.game.from(animationsPath(cls)) && (this.split.get(cls) ?? null)
+  }
+
+  /** Every mod in tf/custom with any of these classes' animations, used or not. */
+  animationMods(classes: TfClass[]): CustomMod[] {
+    return [...new Set(classes.flatMap((cls) => this.game.providers(animationsPath(cls))))]
+  }
+
+  /**
+   * The name for a .vpk moving these classes: one that sorts before every
+   * mod in tf/custom with their animations, so the game reads it first
+   * (it reads tf/custom by name). Prefixed with "!" as many times as that
+   * takes; plain when no mod is in the way.
+   */
+  fileName(classes: TfClass[], plain = "modworks_viewmodels.vpk") {
+    const rivals = this.animationMods(classes).map((mod) => mod.name.toLowerCase())
+    let name = plain
+    while (rivals.some((rival) => rival <= name)) name = `!${name}`
+    return name
   }
 
   /** WeaponType from a weapon's script, which TF2 keeps ICE-encrypted. */
@@ -101,7 +184,7 @@ export class Session {
         const name = armsName(cls)
         const [arms, animBytes] = await Promise.all([
           loadModel(this.game, `models/weapons/c_models/c_${name}_arms.mdl`, team),
-          this.game.read(`models/weapons/c_models/c_${name}_animations.mdl`),
+          this.split.has(cls) ? this.game.readGame(animationsPath(cls)) : this.game.read(animationsPath(cls)),
         ])
         if (!arms || !animBytes) throw new Error(`Couldn't find the ${cls}'s viewmodel`)
         const anims = parseMdl(animBytes)
@@ -211,7 +294,12 @@ export class Session {
     return { ...base, y: Math.round(right * 10) / 10 }
   }
 
-  /** The class's _animations.mdl, moved as its settings say, or null if nothing moves. */
+  /**
+   * The class's _animations.mdl, moved as its settings say, or null if
+   * nothing moves. Built on the one the game would use: a mod's in
+   * tf/custom, when that's on and one has it, so the mod's animations
+   * stay and the moves go on top.
+   */
   async patchClass(cls: TfClass, settings: ClassSettings): Promise<Uint8Array | null> {
     const data = await this.loadClass(cls, 0)
     const byAnim = new Map<number, Placement>()
@@ -230,8 +318,8 @@ export class Session {
     })
   }
 
-  /** Every changed class, packed into one .vpk for tf/custom. */
-  async generate(settings: Settings): Promise<{ vpk: Uint8Array; classes: TfClass[] }> {
+  /** Every changed class, packed into one .vpk for tf/custom, with its name. */
+  async generate(settings: Settings): Promise<{ vpk: Uint8Array; classes: TfClass[]; name: string }> {
     const files: { path: string; data: Uint8Array }[] = []
     const classes: TfClass[] = []
     for (const cls of CLASSES) {
@@ -239,10 +327,10 @@ export class Session {
       if (!s) continue
       const data = await this.patchClass(cls, s)
       if (!data) continue
-      files.push({ path: `models/weapons/c_models/c_${armsName(cls)}_animations.mdl`, data })
+      files.push({ path: animationsPath(cls), data })
       classes.push(cls)
     }
-    return { vpk: writeVpk(files), classes }
+    return { vpk: packVpk(files, MARKERS.editor, "Viewmodel Editor"), classes, name: this.fileName(classes) }
   }
 }
 
@@ -328,6 +416,11 @@ function aimGun(
   const left = m[4] * tip[0] + m[5] * tip[1] + m[6] * tip[2] + m[7] - (minOffset ? minOffset[1] : 0)
   p.y = Math.round(left * 10) / 10
   return p
+}
+
+/** How many models an .mdl pulls in with $includemodel (studiohdr_t's numincludemodels). */
+function includedModels(mdl: Uint8Array) {
+  return mdl.length >= 344 ? new DataView(mdl.buffer, mdl.byteOffset, mdl.byteLength).getInt32(336, true) : 0
 }
 
 const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
