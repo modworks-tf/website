@@ -43,7 +43,7 @@ export function Steps({
               <h3 className="text-sm font-medium">{step.title}</h3>
               {step.html ? (
                 <p
-                  className="mt-1 text-sm/relaxed text-muted-foreground [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-brand"
+                  className="mt-1 text-sm/relaxed text-muted-foreground [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-[var(--mod,var(--brand))]"
                   dangerouslySetInnerHTML={{ __html: step.html }}
                 />
               ) : (
