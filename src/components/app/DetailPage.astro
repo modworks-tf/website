@@ -59,6 +59,8 @@ interface Props {
     choices?: { label: string; prompt?: string; slideshowFrom?: string; options: { name: string; href: string }[] };
   };
   about: string[];
+  /** What it changes, as a list under About. */
+  changes?: { title: string; items: string[] };
   steps: { title: string; description?: string; steps: StepList };
   faq: { q: string; a: string }[];
   details: { label: string; value: string; live?: "version" | "size" }[];
@@ -207,6 +209,14 @@ const slideshowFrom = prompted
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3 py-4 text-sm/relaxed text-muted-foreground">
                       {p.about.map((paragraph) => <p>{paragraph}</p>)}
+                      {p.changes && (
+                        <div>
+                          <p class="mb-2 font-medium text-foreground">{p.changes.title}</p>
+                          <ul class="flex list-disc flex-col gap-1.5 pl-5 marker:text-(--mod)">
+                            {p.changes.items.map((change) => <li>{change}</li>)}
+                          </ul>
+                        </div>
+                      )}
                     </CardContent>
                   </div>
                 </div>
@@ -222,6 +232,14 @@ const slideshowFrom = prompted
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3 py-4 text-sm/relaxed text-muted-foreground">
                   {p.about.map((paragraph) => <p>{paragraph}</p>)}
+                  {p.changes && (
+                    <div>
+                      <p class="mb-2 font-medium text-foreground">{p.changes.title}</p>
+                      <ul class="flex list-disc flex-col gap-1.5 pl-5 marker:text-(--mod)">
+                        {p.changes.items.map((change) => <li>{change}</li>)}
+                      </ul>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
               <Steps id="install" className="h-full" title={p.steps.title} description={p.steps.description} steps={p.steps.steps} />

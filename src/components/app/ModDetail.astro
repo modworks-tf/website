@@ -105,6 +105,7 @@ const cardHeader = "border-b py-4";
     ? { href: item.href, version: versionLabel(item.version), caption: `${file} from ${sourceOf(item.href)}`, choices: item.choice }
     : undefined}
   about={item.about}
+  changes={item.changes ? { title: "What it changes", items: item.changes } : undefined}
   steps={{
     title: isSnippet ? "Setting it up" : isMod ? "Installing it" : "Using it",
     description:

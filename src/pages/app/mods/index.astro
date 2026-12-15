@@ -1,8 +1,8 @@
 ---
 /**
  * Modifications, at /app/mods: the featured one as a banner, then every
- * other TF2 mod and snippet as a card under Modifications and the programs
- * under Programs, laid out like Cryptic's modules. Each has its own page,
+ * TF2 mod and snippet as a card under Modifications and the programs
+ * (the featured one too) under Programs, laid out like Cryptic's modules. Each has its own page,
  * /app/mods/<slug>. The browser tools have their own page.
  */
 import App from "../../../layouts/App.astro";
@@ -13,10 +13,10 @@ import { Slideshow } from "@/components/app/Slideshow";
 import { mods } from "../../../data/tf2";
 import { resolveShot, thumbsOf } from "../../../lib/shots";
 
+// The featured one keeps its card in the grid as well as the banner.
 const featured = mods.find((mod) => mod.featured);
-const rest = mods.filter((mod) => mod !== featured);
-const modifications = rest.filter((mod) => mod.kind !== "tool");
-const programs = rest.filter((mod) => mod.kind === "tool");
+const modifications = mods.filter((mod) => mod.kind !== "tool");
+const programs = mods.filter((mod) => mod.kind === "tool");
 const thumbs = await thumbsOf(mods);
 const cover = featured && thumbs[featured.slug];
 // A featured mod whose first shot is a slideshow shows it in the banner.

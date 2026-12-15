@@ -70,6 +70,8 @@ export interface Tf2Mod {
   icon: IconName;
   /** The longer description on its page, a paragraph each. */
   about: string[];
+  /** What it changes, a few words each: a list under About. */
+  changes?: string[];
   credits: Credit[];
   /** Its own pages: the source, a wiki, a thread. */
   links?: { label: string; href: string }[];
@@ -83,7 +85,7 @@ export interface Tf2Mod {
   extraSteps?: { id: string; title: string; description: string; steps: { title: string; text?: string; html?: string }[] };
   /** Questions about this one in particular; the general ones live on Support. */
   faq?: { q: string; a: string }[];
-  /** Shown in the banner over the Mods grid instead of as a card in it. */
+  /** Shown in the banner over the Mods grid, as well as by its card in it. */
   featured?: boolean;
   /** A few words each on what it does, as chips in the banner. */
   highlights?: string[];
@@ -107,7 +109,7 @@ export const all: Tf2Mod[] = [
     category: "Mod manager",
     description: "A mod manager and preloader that gets your mods working on casual servers.",
     creator: "iMicro",
-    version: "1.0.1",
+    version: "1.0.2",
     // GitHub sends this address to the newest release's fastload.exe, so the
     // file is always current; only `version` needs bumping for the label.
     href: "https://github.com/modworks-tf/Fastload/releases/latest/download/fastload.exe",
@@ -428,6 +430,110 @@ export const all: Tf2Mod[] = [
       {
         q: "My tracers look normal.",
         a: "Another mod that changes tracers or particles (another tracer mod, for example) may be loading first. Remove it, or if you use Fastload, add the effect's .vpk to Fastload like your other mods.",
+      },
+    ],
+  },
+  {
+    slug: "clean-overlays",
+    name: "Clean Overlays",
+    kind: "mod",
+    category: "Overlays",
+    description: "Turns the screen overlays into flat tints: no more blur or warp from Jarate, Über, Bonk! or water.",
+    creator: "iMicro",
+    version: "1.0",
+    href: "https://github.com/modworks-tf/mods/releases/download/clean-overlays-1.0/clean_overlays.vpk",
+    color: "#60a5fa",
+    icon: "droplet",
+    card: "mods/clean-overlays/water-after.webp",
+    shots: [
+      {
+        type: "compare",
+        title: "Water",
+        caption: "Under the water on 2fort: the murky fog and the warp, then a clear view with a light blue tint.",
+        alt: "Underwater on 2fort, foggy and warped, then clear with a light blue tint",
+        before: "mods/clean-overlays/water-before.webp",
+        after: "mods/clean-overlays/water-after.webp",
+      },
+      {
+        type: "compare",
+        title: "Jarate",
+        caption: "Covered in Jarate: the same yellow, without the blur and the drips.",
+        alt: "A building seen through TF2's Jarate overlay, then through a flat yellow tint",
+        before: "mods/clean-overlays/jarate-before.webp",
+        after: "mods/clean-overlays/jarate-after.webp",
+      },
+      {
+        type: "compare",
+        title: "Gas Passer",
+        caption: "Covered in gas: the same green, without the blur.",
+        alt: "A view through TF2's Gas Passer overlay, then through a flat green tint",
+        before: "mods/clean-overlays/gas-before.webp",
+        after: "mods/clean-overlays/gas-after.webp",
+      },
+      {
+        type: "compare",
+        title: "Bleeding",
+        caption: "Bleeding: a steady light red in place of the pulsing overlay.",
+        alt: "A view through TF2's bleed overlay, then through a steady light red tint",
+        before: "mods/clean-overlays/bleed-before.webp",
+        after: "mods/clean-overlays/bleed-after.webp",
+      },
+      {
+        type: "compare",
+        title: "Über (RED)",
+        caption: "ÜberCharged on RED: a soft red vignette instead of the warping one.",
+        alt: "A room seen through RED's ÜberCharge overlay, then through a soft red vignette",
+        before: "mods/clean-overlays/uber-red-before.webp",
+        after: "mods/clean-overlays/uber-red-after.webp",
+      },
+      {
+        type: "compare",
+        title: "Über (BLU)",
+        caption: "ÜberCharged on BLU: a soft blue vignette instead of the warping one.",
+        alt: "A room seen through BLU's ÜberCharge overlay, then through a soft blue vignette",
+        before: "mods/clean-overlays/uber-blu-before.webp",
+        after: "mods/clean-overlays/uber-blu-after.webp",
+      },
+      {
+        type: "compare",
+        title: "Bonk!",
+        caption: "Drinking Bonk! Atomic Punch: a blue vignette instead of the warp.",
+        alt: "A view through the Bonk! Atomic Punch overlay, then through a blue vignette",
+        before: "mods/clean-overlays/bonk-before.webp",
+        after: "mods/clean-overlays/bonk-after.webp",
+      },
+      {
+        type: "compare",
+        title: "On fire",
+        caption: "On fire: the flames stay, the orange glow around the edges of the screen goes.",
+        alt: "A shed seen while burning, with orange-tinted edges, then with only the flames",
+        before: "mods/clean-overlays/fire-before.webp",
+        after: "mods/clean-overlays/fire-after.webp",
+      },
+    ],
+    about: [
+      "Clean Overlays keeps every screen overlay telling you what's happening to you, but takes out what gets in the way of seeing. Each one is a flat tint drawn straight onto the screen, so nothing behind it is blurred, warped or pixelated any more.",
+      "The colours are TF2's own, so Jarate still looks like Jarate and you still know when you're Übered.",
+    ],
+    changes: [
+      "Underwater, on every map: no fog and no warp, just a light blue tint",
+      "Jarate: a flat yellow tint",
+      "Gas Passer: a flat green tint",
+      "Bleeding: a steady light red tint, without the pulse",
+      "ÜberCharge: a soft red or blue vignette, without the warp",
+      "Bonk! Atomic Punch: a blue vignette, without the warp",
+      "On fire: the flames, without the orange glow around the edges",
+    ],
+    credits: [{ name: "iMicro", role: "Creator", href: "https://github.com/WhyiMicro" }],
+    links: [{ label: "Releases on GitHub", href: "https://github.com/modworks-tf/mods/releases" }],
+    faq: [
+      {
+        q: "The overlays are back to normal on some servers.",
+        a: "Servers that enforce sv_pure only allow the game's own materials, so custom ones don't load there.",
+      },
+      {
+        q: "One of the overlays still looks like the game's.",
+        a: "Another mod that changes the same overlay or water (a HUD or a water mod, for example) may be loading first. Remove it, or if you use Fastload, put Clean Overlays above it in the list.",
       },
     ],
   },
