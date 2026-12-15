@@ -21,6 +21,7 @@ import {
   faEyeSlash,
   faGhost,
   faBurst,
+  faSmog,
   faSprayCan,
   faPlus,
   faHand,
@@ -133,6 +134,7 @@ export const iconDefinitions = {
   chart: faChartSimple,
   music: faMusic,
   droplet: faDroplet,
+  fog: faSmog,
 } satisfies Record<string, IconDefinition>
 
 export type IconName = keyof typeof iconDefinitions
